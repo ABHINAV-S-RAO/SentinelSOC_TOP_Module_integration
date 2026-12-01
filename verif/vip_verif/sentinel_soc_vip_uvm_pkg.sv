@@ -279,7 +279,11 @@ package sentinel_soc_vip_uvm_pkg;
       // capture and score this traffic!
       seq = soc_uart_traffic_seq::type_id::create("seq");
       seq.start(cpu_agent.sequencer);
-      
+
+      // Last byte queued: the top stops the AVIP's "next start bit" assertion
+      // once the transmitter is empty (the line then idles legally)
+      uvm_event_pool::get_global("uart_traffic_sent").trigger();
+
       // Wait for UART RTL to shift out all the bits at real 9600 baud:
       // ~10 bits/byte / 9600 baud ~= 1.04ms/byte, 16 bytes ~= 17ms minimum,
       // plus baud-config writes and margin.

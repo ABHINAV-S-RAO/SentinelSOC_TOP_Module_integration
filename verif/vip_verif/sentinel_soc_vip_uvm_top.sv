@@ -387,6 +387,21 @@ module sentinel_soc_vip_uvm_top;
     force u_uart_if.rx = dut_uart_tx;
   end
 
+  // The UART AVIP's start-bit assertion expects the NEXT start bit within 500
+  // sample clocks of the last frame, so an idle line after the final byte
+  // fails it every 6.5 us. Once the UART test has queued its last byte
+  // (event "uart_traffic_sent") and the chip's transmitter is fully empty,
+  // kill that one assertion; every frame sent before is still checked.
+  initial begin
+    uvm_event sent;
+    sent = uvm_event_pool::get_global("uart_traffic_sent");
+    sent.wait_trigger();
+    repeat (4) @(posedge clk_i);
+    wait (u_dut.u_apb_uart.tx_ready === 1'b1 && u_dut.u_apb_uart.tx_elements == 0);
+    $assertkill(0, u_uart_rx_bfm.uartRxMonitorBfm.RecievingAssertions.IF_THERE_IS_FALLINGEDGE_ASSERTION_PASS);
+    $display("[TB] UART traffic finished: start-bit assertion stopped (line idles from here)");
+  end
+
   // ---------------------------------------------------------------------------
   // Timer IRQ
   // ---------------------------------------------------------------------------

@@ -1,14 +1,23 @@
 `timescale 1ns/1ps
 
 // =============================================================================
-// sentinel_soc_vip_uvm_top -- VIP "NoCore" testbench for final_soc_top
-// (the tape-out SoC). The Ibex core is switched off and a UVM OBI CPU agent
-// drives the core's data bus; the UART/SPI/JTAG AVIPs, the QSPI flash BFM,
-// the GPIO VIP and the timer IRQ interface watch/drive the chip pins.
+// sentinel_soc_vip_uvm_top -- UVM testbench for final_soc_top (the tape-out
+// SoC), in one of two modes:
 //
-// Build with +define+NO_CORE (see Makefile). The boot watchdog is disabled in
-// this mode: with no core running, nothing ever finishes booting, and the
-// watchdog would otherwise drop the chip into JTAG recovery mid-test.
+// NO-CORE (+define+NO_CORE): the Ibex core is switched off and a UVM OBI CPU
+//   agent drives the core's data bus; the UART/SPI/JTAG AVIPs, the QSPI flash
+//   BFM, the GPIO VIP and the timer IRQ interface watch/drive the chip pins.
+//   The boot watchdog is disabled: with no core running, nothing ever
+//   finishes booting, and the watchdog would drop the chip into recovery.
+//
+// CORE (default): the real Ibex boots the real BootROM, which copies a signed
+//   firmware test from the SPI flash model into ISRAM; secure boot verifies
+//   it and the firmware runs (fw/soc_fw_test.sv, software/tests/g6/). Same
+//   flash model, BootROM image and TEST-ONLY OTP key as verif/soc/full_soc_tb.
+//   The firmware reports through the DSRAM mailbox (fw/fw_if.sv).
+//
+// Waveforms: no-core mode dumps by default (+NOWAVES turns it off); core
+// mode runs millions of cycles, so it dumps only with +WAVES.
 // =============================================================================
 module sentinel_soc_vip_uvm_top;
   import uvm_pkg::*;
@@ -108,6 +117,13 @@ module sentinel_soc_vip_uvm_top;
   // ---------------------------------------------------------------------------
   logic        dut_uart_tx;
 
+  // Core-mode firmware mailbox + UART console
+  fw_if u_fw_if(clk_i, rst_ni, dut_uart_tx);
+
+  // UART RX pin: the UART AVIP's TX line (idle high while it drives nothing),
+  // ANDed with the firmware tests' own RX stimulus (fw_if.uart_send)
+  wire dut_uart_rx = ($isunknown(u_uart_if.tx) ? 1'b1 : u_uart_if.tx) & u_fw_if.uart_rx_drive;
+
   // QSPI flash controller (0x1050_0000)
   logic        qspi_clk;
   logic [3:0]  qspi_csn;
@@ -125,6 +141,11 @@ module sentinel_soc_vip_uvm_top;
   generate
     for (gi = 0; gi < 32; gi++) begin : gen_gpio_pad
       assign u_gpio_if.gpio_pins[gi] = gpio_dir[gi] ? gpio_out[gi] : 1'bz;
+`ifndef NO_CORE
+      // Core mode: weak board pull-down, so an undriven pin reads 0, not X
+      // (X on a GPIO input could reach the PLIC and the running core)
+      pulldown (u_gpio_if.gpio_pins[gi]);
+`endif
     end
   endgenerate
 
@@ -163,7 +184,7 @@ module sentinel_soc_vip_uvm_top;
 
     // UART
     .uart_tx_o         ( dut_uart_tx ),     // DUT TX -> VIP RX
-    .uart_rx_i         ( u_uart_if.tx ),    // VIP TX -> DUT RX
+    .uart_rx_i         ( dut_uart_rx ),     // VIP TX (and fw_if) -> DUT RX
 
     // Memories
     .bootrom_req_o     ( bootrom_req    ),
@@ -227,7 +248,12 @@ module sentinel_soc_vip_uvm_top;
   // ---------------------------------------------------------------------------
   // External memory models (same models as full_soc_tb)
   // ---------------------------------------------------------------------------
-  bootrom_model #(.DEPTH(16384), .HEX_FILE("")) u_bootrom (
+`ifdef NO_CORE
+  localparam string BOOTROM_HEX = "";
+`else
+  localparam string BOOTROM_HEX = "verif/soc/images/bootrom.hex";
+`endif
+  bootrom_model #(.DEPTH(16384), .HEX_FILE(BOOTROM_HEX)) u_bootrom (
     .clk_i(clk_i), .rst_ni(rst_ni), .req_i(bootrom_req), .gnt_o(bootrom_gnt),
     .rvalid_o(bootrom_rvalid), .addr_i(bootrom_addr), .we_i(bootrom_we),
     .be_i(bootrom_be), .wdata_i(bootrom_wdata), .rdata_o(bootrom_rdata), .err_o(bootrom_err));
@@ -242,6 +268,43 @@ module sentinel_soc_vip_uvm_top;
     .rvalid_o(data_rvalid), .addr_i(data_addr), .we_i(data_we),
     .be_i(data_be), .wdata_i(data_wdata), .rdata_o(data_rdata), .err_o(data_err));
 
+`ifndef NO_CORE
+  // ---------------------------------------------------------------------------
+  // CORE mode: boot flash = the SPI NOR model full_soc_tb uses (standard SPI,
+  // MISO on IO1), holding the signed firmware test the UVM test picked
+  // ---------------------------------------------------------------------------
+  logic flash_miso;
+  assign qspi_sdi0 = 1'b0;
+  assign qspi_sdi1 = flash_miso;
+  assign qspi_sdi2 = 1'b0;
+  assign qspi_sdi3 = 1'b0;
+
+  spi_flash_model #(.INIT_FILE("")) u_flash (
+    .sck(qspi_clk), .csn(qspi_csn[0]), .mosi(qspi_sdo[0]), .miso(flash_miso));
+
+  // TEST-ONLY public key "fused" into OTP (every G6 image is signed with it)
+  logic [31:0]  otp_key_w [8];
+  logic [255:0] otp_key;
+  initial begin
+    $readmemh("verif/soc/images/app.pubkey.mem", otp_key_w);
+    foreach (otp_key_w[i]) otp_key[32*i +: 32] = otp_key_w[i];
+    force u_dut.g_secure_boot.u_secure_boot.u_otp.otp_mem = otp_key;
+  end
+
+  // Firmware image: the test sets fw_if.image in build_phase (time 0); load
+  // it at #1, long before reset releases and the BootROM reads the flash.
+  initial begin
+    string path;
+    #1;
+    if (u_fw_if.image == "") begin
+      $display("[TB] core mode: no firmware image chosen -- flash left erased (the boot will fail)");
+    end else begin
+      path = {"verif/vip_verif/images/", u_fw_if.image, ".flash.hex"};
+      $readmemh(path, u_flash.mem);
+      $display("[TB] core mode: firmware image %s loaded into the boot flash", path);
+    end
+  end
+`else
   // ---------------------------------------------------------------------------
   // QSPI flash BFM on the boot-flash pins
   // ---------------------------------------------------------------------------
@@ -258,6 +321,7 @@ module sentinel_soc_vip_uvm_top;
     .spi_sdi2 ( qspi_sdi2 ),
     .spi_sdi3 ( qspi_sdi3 )
   );
+`endif
 
   // ---------------------------------------------------------------------------
   // NoCore: switch Ibex off, drive its data bus from the UVM CPU agent
@@ -330,6 +394,23 @@ module sentinel_soc_vip_uvm_top;
                                   u_dut.irq_gpio, u_dut.irq_qspi, u_dut.irq_spi2, u_dut.irq_uart, 1'b0};
 
   // ---------------------------------------------------------------------------
+  // Firmware mailbox (DSRAM words, g6_start.S MB_*) and chip status
+  // ---------------------------------------------------------------------------
+  assign u_fw_if.result      = u_dsram.mem[0];
+  assign u_fw_if.checks      = u_dsram.mem[1];
+  assign u_fw_if.fails       = u_dsram.mem[2];
+  assign u_fw_if.fail_id     = u_dsram.mem[3];
+  assign u_fw_if.fail_got    = u_dsram.mem[4];
+  assign u_fw_if.fail_exp    = u_dsram.mem[5];
+  assign u_fw_if.trap_count  = u_dsram.mem[7];
+  assign u_fw_if.last_mcause = u_dsram.mem[8];
+  assign u_fw_if.last_mepc   = u_dsram.mem[9];
+  assign u_fw_if.progress    = u_dsram.mem[11];
+  assign u_fw_if.boot_done   = u_dut.boot_done;
+  assign u_fw_if.recovery    = u_dut.recovery;
+  assign u_fw_if.debug_mode  = u_dut.core_debug_mode;
+
+  // ---------------------------------------------------------------------------
   // UVM
   // ---------------------------------------------------------------------------
   initial begin
@@ -339,6 +420,7 @@ module sentinel_soc_vip_uvm_top;
     uvm_config_db#(virtual gpio_if)::set(null, "*", "vif_gpio", u_gpio_if);
     uvm_config_db#(virtual timer_irq_if)::set(null, "*", "vif_timer", u_timer_if);
     uvm_config_db#(virtual irq_mon_if)::set(null, "*", "vif_irq", u_irq_if);
+    uvm_config_db#(virtual fw_if)::set(null, "*", "vif_fw", u_fw_if);
     uvm_config_db#(virtual SpiInterface)::set(null, "*", "vif_spi", u_spi_if);
     uvm_config_db#(virtual SpiMasterMonitorBFM)::set(null, "*", "SpiMasterMonitorBFM", u_spi_master_monitor_bfm);
     uvm_config_db#(virtual JtagIf)::set(null, "*", "vif_jtag", u_jtag_if);
@@ -351,8 +433,14 @@ module sentinel_soc_vip_uvm_top;
   // Waveforms
   // ---------------------------------------------------------------------------
   initial begin
-    $shm_open("waves_vip.shm");
-    $shm_probe(sentinel_soc_vip_uvm_top, "AS");
+`ifdef NO_CORE
+    if (!$test$plusargs("NOWAVES")) begin
+`else
+    if ($test$plusargs("WAVES")) begin
+`endif
+      $shm_open("waves_vip.shm");
+      $shm_probe(sentinel_soc_vip_uvm_top, "AS");
+    end
   end
 
 endmodule

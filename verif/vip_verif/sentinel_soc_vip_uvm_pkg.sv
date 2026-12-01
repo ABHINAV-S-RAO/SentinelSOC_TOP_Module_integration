@@ -68,6 +68,10 @@ package sentinel_soc_vip_uvm_pkg;
     obi_agent     cpu_agent;
     virtual obi_if vif_obi;
 
+    // Core-mode tests (fw/soc_fw_test.sv) clear this before super.build_phase:
+    // the firmware's UART runs at the BootROM's sim-fast rate, not the AVIP's.
+    bit use_uart_env = 1;
+
     function new(string name, uvm_component parent);
       super.new(name, parent);
     endfunction
@@ -129,7 +133,7 @@ package sentinel_soc_vip_uvm_pkg;
       uvm_config_db#(virtual UartIf)::set(this, "uart_env.*", "vif", vif_uart);
 
       // Create Envs/Agents
-      uart_env = UartEnv::type_id::create("uart_env", this);
+      if (use_uart_env) uart_env = UartEnv::type_id::create("uart_env", this);
       cpu_agent = obi_agent::type_id::create("cpu_agent", this);
 
       // Pass OBI interface to CPU agent
@@ -144,7 +148,8 @@ package sentinel_soc_vip_uvm_pkg;
       // build_phase captured a still-null handle. connect_phase runs after
       // every component's build_phase in the whole hierarchy has finished,
       // so uart_env.uartScoreboard is guaranteed constructed by now.
-      uvm_config_db#(UartScoreboard)::set(null, "*", "uart_scoreboard", uart_env.uartScoreboard);
+      if (uart_env != null)
+        uvm_config_db#(UartScoreboard)::set(null, "*", "uart_scoreboard", uart_env.uartScoreboard);
     endfunction
 
     task run_phase(uvm_phase phase);
@@ -1120,5 +1125,10 @@ endclass
   // ---------------------------------------------------------------------------
   `include "soc_memmap_test.sv"
   `include "soc_irq_test.sv"
+
+  // ---------------------------------------------------------------------------
+  // Core-mode (firmware) tests, verif/vip_verif/fw/
+  // ---------------------------------------------------------------------------
+  `include "soc_fw_test.sv"
 
 endpackage

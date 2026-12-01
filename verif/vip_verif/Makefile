@@ -1,25 +1,72 @@
 # -----------------------------------------------------------------------------
-# Makefile for VIP-Driven "NoCore" SoC Verification
+# Makefile for the SentinelSoC UVM test suite (G6)
+#
+# Two modes, one environment (sentinel_soc_vip_uvm_top):
+#   no-core : the UVM OBI CPU agent drives the bus      (+define+NO_CORE)
+#   core    : the real Ibex boots a signed firmware test (software/tests/g6/)
+#
+# Generic targets (use these for new tests):
+#   make test T=<uvm test class>              no-core test
+#   make test T=<uvm test class> CORE=1       core-mode test (SV class extends soc_fw_base_test)
+#   make fw   FW=<firmware name>              core mode, generic soc_fw_test, +FW=<name>
+#   make images                               build + sign every software/tests/g6/*.S
+#   make regress                              run everything in tests.list
+# Options: SEED=<n|random>  WAVES=1 (core mode dumps only on request)
+#          NOWAVES=1 (no-core)  EXTRA="<more xrun args>"
+# Logs: logs/<test>.log (repo root). Each mode compiles into its own library
+# (xcelium_nocore.d / xcelium_core.d), so switching modes does not rebuild all.
 # -----------------------------------------------------------------------------
 
-# Xcelium Execution Command
-XRUN = xrun
+XRUN      = xrun
+FILE_LIST = verif/vip_verif/sentinel_soc_vip_files.f
+SEED     ?= 1
+EXTRA    ?=
 
-# Global Options: 
-#   -uvm: Enable UVM
-#   -access +rw: Enable read/write access for waveform dumping and force statements
-#   +define+NO_CORE: Tells our UVM Top to disable the Ibex CPU and enable the CPU Agent
+XRUN_COMMON = -uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $(SEED)
+XRUN_NOCORE = $(XRUN_COMMON) +define+NO_CORE -xmlibdirname xcelium_nocore.d
+XRUN_CORE   = $(XRUN_COMMON) -xmlibdirname xcelium_core.d
+
+ifdef WAVES
+  XRUN_CORE += +WAVES
+endif
+ifdef NOWAVES
+  XRUN_NOCORE += +NOWAVES
+endif
+
+# Old targets keep their original options
 XRUN_OPTS = -uvm -access +rw +define+NO_CORE -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps
 
-# The Master File List (You can edit this .f file to add/remove VIPs to save memory)
-FILE_LIST = verif/vip_verif/sentinel_soc_vip_files.f
-
-.PHONY: all clean test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
+.PHONY: all clean test fw images regress test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
 
 all: test_reg
 
 # -----------------------------------------------------------------------------
-# Test Targets (Run these one by one as you develop tests for each peripheral)
+# Generic targets
+# -----------------------------------------------------------------------------
+test:
+ifndef T
+	$(error usage: make test T=<uvm test class> [CORE=1] [SEED=n])
+endif
+ifdef CORE
+	cd ../.. && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_CORE) +UVM_TESTNAME=$(T) $(EXTRA) -l logs/$(T).log
+else
+	cd ../.. && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_NOCORE) +UVM_TESTNAME=$(T) $(EXTRA) -l logs/$(T).log
+endif
+
+fw:
+ifndef FW
+	$(error usage: make fw FW=<firmware test name, e.g. g6_smoke>)
+endif
+	cd ../.. && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_CORE) +UVM_TESTNAME=soc_fw_test +FW=$(FW) $(EXTRA) -l logs/fw_$(FW).log
+
+images:
+	cd ../.. && bash software/tests/g6/build.sh
+
+regress:
+	cd ../.. && bash verif/vip_verif/regress.sh
+
+# -----------------------------------------------------------------------------
+# Original per-test targets (no-core)
 # -----------------------------------------------------------------------------
 
 # Basic Address Decoding Test (Proves OBI Agent can route to APB)
@@ -62,4 +109,4 @@ test_irq:
 # Cleanup
 # -----------------------------------------------------------------------------
 clean:
-	rm -rf xcelium.d xrun.history xrun.log waves_vip.shm *.err *.trn *.dsn
+	cd ../.. && rm -rf xcelium.d xcelium_nocore.d xcelium_core.d xrun.history xrun.log waves_vip.shm *.err *.trn *.dsn

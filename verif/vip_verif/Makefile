@@ -36,7 +36,7 @@ endif
 # Old targets keep their original options
 XRUN_OPTS = -uvm -access +rw +define+NO_CORE -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps
 
-.PHONY: all clean test fw images regress test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
+.PHONY: all clean test fw images regress test_regs test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
 
 all: test_reg
 
@@ -104,6 +104,10 @@ test_memmap:
 # Interrupt sources, masking and priority (checklist 6.5 / 6.15)
 test_irq:
 	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_irq_test
+
+# Register test + register field coverage (checklist 6.2 / 6.3)
+test_regs:
+	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_reg_test
 
 # -----------------------------------------------------------------------------
 # Cleanup

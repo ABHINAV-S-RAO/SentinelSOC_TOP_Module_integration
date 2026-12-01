@@ -72,6 +72,15 @@ module sentinel_soc_vip_uvm_top;
 
   SpiSlaveAgentBFM  u_spi_slave_agent_bfm  (.spiInterface(u_spi_if));
 
+  // The SPI AVIP's pin assertions (e.g. CPOL_IDLE_STATE_CHECK) fire at time 0,
+  // before reset gives SCLK a level. Keep them off until reset is released.
+  initial begin
+    $assertoff(0, u_spi_slave_agent_bfm);
+    @(negedge rst_ni);
+    @(posedge rst_ni);
+    $asserton(0, u_spi_slave_agent_bfm);
+  end
+
   // JTAG clock (25 MHz, period 40 ns). It runs only in the JTAG test: the
   // JTAG AVIP's bound checker (JtagControllerDeviceAssertions.sv) $displays a
   // line on every TCK edge, which floods every other test's log with

@@ -10,8 +10,9 @@
 # regress_logs/summary.txt. Exit code 1 if anything failed.
 #
 # PASS rules
-#   nocore / core / fw : simulation finished, "UVM_ERROR :    0" and
+#   nocore / core / fw : xrun exit code 0, "UVM_ERROR :    0" and
 #                        "UVM_FATAL :    0" in the UVM report, no *E/*F
+#                        (incl. xmsim assertion errors)
 #   tb                 : "TEST PASSED" or "ALL TESTS PASSED", no "FAILED" line
 # =============================================================================
 LIST=verif/vip_verif/tests.list
@@ -32,8 +33,9 @@ nfail=0
 npass=0
 
 uvm_ok() {
+  [ "$2" -eq 0 ] &&
   grep -Eq "UVM_ERROR *: *0\b" "$1" && grep -Eq "UVM_FATAL *: *0\b" "$1" &&
-    ! grep -Eq "^xmelab: \*E|^xmvlog: \*E|^xrun: \*E|\*F," "$1"
+    ! grep -Eq "^xmelab: \*E|^xmvlog: \*E|^xrun: \*E|^xmsim: \*E|\*F," "$1"
 }
 tb_ok() {
   grep -Eq "TEST PASSED|ALL TESTS PASSED" "$1" && ! grep -Eq "TEST FAILED|TESTS FAILED" "$1"
@@ -47,11 +49,11 @@ while read -r id mode target args g6 owner; do
   echo ">>> $id ($mode $target $args)"
   case "$mode" in
     nocore) xrun -f $FLIST $UVM +define+NO_CORE -xmlibdirname xcelium_nocore.d +UVM_TESTNAME=$target $args -l "$log" < /dev/null > /dev/null 2>&1
-            uvm_ok "$log" ;;
+            uvm_ok "$log" $? ;;
     core)   xrun -f $FLIST $UVM -xmlibdirname xcelium_core.d +UVM_TESTNAME=$target $args -l "$log" < /dev/null > /dev/null 2>&1
-            uvm_ok "$log" ;;
+            uvm_ok "$log" $? ;;
     fw)     xrun -f $FLIST $UVM -xmlibdirname xcelium_core.d +UVM_TESTNAME=soc_fw_test +FW=$target $args -l "$log" < /dev/null > /dev/null 2>&1
-            uvm_ok "$log" ;;
+            uvm_ok "$log" $? ;;
     tb)     xrun -f $target $args -xmlibdirname "xcelium_tb_$(basename "$target" .f).d" -l "$log" < /dev/null > /dev/null 2>&1
             tb_ok "$log" ;;
     *)      echo "    unknown mode '$mode'"; false ;;

@@ -68,6 +68,10 @@ package sentinel_soc_vip_uvm_pkg;
     obi_agent     cpu_agent;
     virtual obi_if vif_obi;
 
+    // Core-mode tests (fw/soc_fw_test.sv) clear this before super.build_phase:
+    // the firmware's UART runs at the BootROM's sim-fast rate, not the AVIP's.
+    bit use_uart_env = 1;
+
     function new(string name, uvm_component parent);
       super.new(name, parent);
     endfunction
@@ -129,7 +133,7 @@ package sentinel_soc_vip_uvm_pkg;
       uvm_config_db#(virtual UartIf)::set(this, "uart_env.*", "vif", vif_uart);
 
       // Create Envs/Agents
-      uart_env = UartEnv::type_id::create("uart_env", this);
+      if (use_uart_env) uart_env = UartEnv::type_id::create("uart_env", this);
       cpu_agent = obi_agent::type_id::create("cpu_agent", this);
 
       // Pass OBI interface to CPU agent
@@ -144,7 +148,8 @@ package sentinel_soc_vip_uvm_pkg;
       // build_phase captured a still-null handle. connect_phase runs after
       // every component's build_phase in the whole hierarchy has finished,
       // so uart_env.uartScoreboard is guaranteed constructed by now.
-      uvm_config_db#(UartScoreboard)::set(null, "*", "uart_scoreboard", uart_env.uartScoreboard);
+      if (uart_env != null)
+        uvm_config_db#(UartScoreboard)::set(null, "*", "uart_scoreboard", uart_env.uartScoreboard);
     endfunction
 
     task run_phase(uvm_phase phase);
@@ -274,7 +279,11 @@ package sentinel_soc_vip_uvm_pkg;
       // capture and score this traffic!
       seq = soc_uart_traffic_seq::type_id::create("seq");
       seq.start(cpu_agent.sequencer);
-      
+
+      // Last byte queued: the top stops the AVIP's "next start bit" assertion
+      // once the transmitter is empty (the line then idles legally)
+      uvm_event_pool::get_global("uart_traffic_sent").trigger();
+
       // Wait for UART RTL to shift out all the bits at real 9600 baud:
       // ~10 bits/byte / 9600 baud ~= 1.04ms/byte, 16 bytes ~= 17ms minimum,
       // plus baud-config writes and margin.
@@ -1120,5 +1129,10 @@ endclass
   // ---------------------------------------------------------------------------
   `include "soc_memmap_test.sv"
   `include "soc_irq_test.sv"
+
+  // ---------------------------------------------------------------------------
+  // Core-mode (firmware) tests, verif/vip_verif/fw/
+  // ---------------------------------------------------------------------------
+  `include "soc_fw_test.sv"
 
 endpackage

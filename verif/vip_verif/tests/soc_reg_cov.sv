@@ -19,7 +19,8 @@
 // every write back, so a passing test means the value really was stored.
 //
 // No IMC licence: report_phase prints each covergroup's percentage in the log
-// and raises a UVM_ERROR if any is below 100 %.
+// and raises a UVM_ERROR if any is below 100 %. Needs xrun -coverage functional
+// (Makefile / regress.sh pass it); without it every covergroup reads 0 %.
 // =============================================================================
 
 class soc_reg_cov extends uvm_subscriber #(obi_seq_item);
@@ -28,6 +29,8 @@ class soc_reg_cov extends uvm_subscriber #(obi_seq_item);
   soc_reg_map map;
   bit         dlab;          // UART LCR[7], tracked from writes
   int         n_regs;
+  int         n_seen;        // bus accesses received from the monitor
+  int         n_hit;         // ... of which hit a register in the map
 
   covergroup cg_access (int n) with function sample(int id, bit we);
     cp_reg: coverpoint id { bins r[] = {[0:n-1]}; }
@@ -173,8 +176,10 @@ class soc_reg_cov extends uvm_subscriber #(obi_seq_item);
     bit [31:0]  v;
     int         inst;
 
+    n_seen++;
     id = map.id_of(t.addr, dlab);
     if (id < 0) return;
+    n_hit++;
     cg_access.sample(id, t.we);
     if (!t.we) return;
 
@@ -251,6 +256,9 @@ class soc_reg_cov extends uvm_subscriber #(obi_seq_item);
     pct["CTRL lock / boot_done_set"]    = cg_ctrl.get_coverage();
 
     `uvm_info("REG_COV", "------------------ register coverage (6.2 / 6.3) ------------------", UVM_NONE)
+    `uvm_info("REG_COV", $sformatf("  sampled %0d bus accesses, %0d of them to mapped registers", n_seen, n_hit), UVM_NONE)
+    if (n_hit == 0)
+      `uvm_error("REG_COV", "no register accesses reached the collector (monitor not connected?)")
     sum = 0;
     n_low = 0;
     foreach (pct[k]) begin

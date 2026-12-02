@@ -19,7 +19,7 @@ LIST=verif/vip_verif/tests.list
 FLIST=verif/vip_verif/sentinel_soc_vip_files.f
 LOGS=regress_logs
 SEED=${SEED:-1}
-UVM="-uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $SEED"
+UVM="-uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $SEED -coverage functional -covoverwrite"
 
 if [ ! -f "$LIST" ]; then
   echo "run from the repo root" >&2

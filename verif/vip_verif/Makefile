@@ -36,7 +36,7 @@ endif
 # Old targets keep their original options
 XRUN_OPTS = -uvm -access +rw +define+NO_CORE -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -coverage functional -covoverwrite
 
-.PHONY: all clean test fw images regress test_regs test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
+.PHONY: all clean test fw images regress regress_cov test_regs test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
 
 all: test_reg
 
@@ -64,6 +64,10 @@ images:
 
 regress:
 	cd ../.. && bash verif/vip_verif/regress.sh
+
+# Regression + merged code coverage (6.16). Needs IMC 22.09 on PATH.
+regress_cov:
+	cd ../.. && COV=1 bash verif/vip_verif/regress.sh
 
 # -----------------------------------------------------------------------------
 # Original per-test targets (no-core)

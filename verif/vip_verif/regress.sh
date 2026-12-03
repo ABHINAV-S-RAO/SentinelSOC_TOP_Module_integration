@@ -5,9 +5,16 @@
 #   bash verif/vip_verif/regress.sh                 all tests
 #   bash verif/vip_verif/regress.sh memmap fw_smoke only these ids
 #   SEED=random bash verif/vip_verif/regress.sh     seed for every UVM test
+#   COV=1 bash verif/vip_verif/regress.sh           + code coverage (6.16)
 #
 # Run from the repo root. Logs: regress_logs/<id>.log, table:
 # regress_logs/summary.txt. Exit code 1 if anything failed.
+#
+# COV=1: every test that contains final_soc_top also collects code coverage
+# (block/expression/toggle/fsm) into cov_work/g6/<id>. At the end IMC merges
+# them into cov_work/g6_merged and writes regress_logs/coverage.txt.
+# Needs IMC 22.09 (source /home/install/imc_cshrc), or IMC=<path to imc>.
+# Coverage builds use their own libraries (xcelium_*_cov.d).
 #
 # PASS rules
 #   nocore / core / fw : xrun exit code 0, "UVM_ERROR :    0" and
@@ -20,6 +27,10 @@ FLIST=verif/vip_verif/sentinel_soc_vip_files.f
 LOGS=regress_logs
 SEED=${SEED:-1}
 UVM="-uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $SEED -coverage functional -covoverwrite"
+COV=${COV:-0}
+IMC=${IMC:-imc}
+CS=""
+[ "$COV" = "1" ] && CS="_cov"
 
 if [ ! -f "$LIST" ]; then
   echo "run from the repo root" >&2
@@ -46,15 +57,21 @@ while read -r id mode target args g6 owner; do
   if [ "$want" != "  " ] && [[ "$want" != *" $id "* ]]; then continue; fi
   [ "$args" = "-" ] && args="" || args=${args//,/ }
   log="$LOGS/$id.log"
-  echo ">>> $id ($mode $target $args)"
+  cov=""
+  if [ "$COV" = "1" ]; then
+    if [ "$mode" != "tb" ] || grep -q "final_soc_top.sv" "$target"; then
+      cov="-coverage all -covdut final_soc_top -covworkdir cov_work -covscope g6 -covtest $id -covoverwrite"
+    fi
+  fi
+  echo ">>> $id ($mode $target $args)${cov:+ [cov]}"
   case "$mode" in
-    nocore) xrun -f $FLIST $UVM +define+NO_CORE -xmlibdirname xcelium_nocore.d +UVM_TESTNAME=$target $args -l "$log" < /dev/null > /dev/null 2>&1
+    nocore) xrun -f $FLIST $UVM +define+NO_CORE -xmlibdirname xcelium_nocore$CS.d +UVM_TESTNAME=$target $args $cov -l "$log" < /dev/null > /dev/null 2>&1
             uvm_ok "$log" $? ;;
-    core)   xrun -f $FLIST $UVM -xmlibdirname xcelium_core.d +UVM_TESTNAME=$target $args -l "$log" < /dev/null > /dev/null 2>&1
+    core)   xrun -f $FLIST $UVM -xmlibdirname xcelium_core$CS.d +UVM_TESTNAME=$target $args $cov -l "$log" < /dev/null > /dev/null 2>&1
             uvm_ok "$log" $? ;;
-    fw)     xrun -f $FLIST $UVM -xmlibdirname xcelium_core.d +UVM_TESTNAME=soc_fw_test +FW=$target $args -l "$log" < /dev/null > /dev/null 2>&1
+    fw)     xrun -f $FLIST $UVM -xmlibdirname xcelium_core$CS.d +UVM_TESTNAME=soc_fw_test +FW=$target $args $cov -l "$log" < /dev/null > /dev/null 2>&1
             uvm_ok "$log" $? ;;
-    tb)     xrun -f $target $args -xmlibdirname "xcelium_tb_$(basename "$target" .f).d" -l "$log" < /dev/null > /dev/null 2>&1
+    tb)     xrun -f $target $args $cov -xmlibdirname "xcelium_tb_$(basename "$target" .f)$CS.d" -l "$log" < /dev/null > /dev/null 2>&1
             tb_ok "$log" ;;
     *)      echo "    unknown mode '$mode'"; false ;;
   esac
@@ -66,4 +83,25 @@ done < "$LIST"
 echo
 cat "$summary"
 echo "--- $npass passed, $nfail failed (seed $SEED) ---"
+
+if [ "$COV" = "1" ]; then
+  runs=$(ls -d cov_work/g6/*/ 2>/dev/null | tr '\n' ' ')
+  if [ -z "$runs" ]; then
+    echo "COV=1 but no coverage runs in cov_work/g6" >&2
+  else
+    echo ">>> merging coverage: $runs"
+    rep="final_soc_top final_soc_top.* final_soc_top.*.*"
+    $IMC -execcmd "merge $runs -out cov_work/g6_merged -overwrite -initial_model union_all; \
+load -run cov_work/g6_merged; \
+report -summary -inst -cumulative on -metrics block:expression:toggle:fsm -out $LOGS/coverage.txt $rep; \
+report -summary -inst -cumulative on -out $LOGS/coverage_overall.txt $rep; \
+exit" > "$LOGS/imc.log" 2>&1
+    if [ -f "$LOGS/coverage.txt" ]; then
+      echo "code coverage: $LOGS/coverage.txt ($LOGS/coverage_overall.txt), IMC log $LOGS/imc.log"
+      head -3 "$LOGS/coverage.txt"
+    else
+      echo "IMC report failed, see $LOGS/imc.log" >&2
+    fi
+  fi
+fi
 [ $nfail -eq 0 ]

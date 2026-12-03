@@ -9,6 +9,8 @@ riscv32-unknown-elf-gcc once it is installed:
   - directives: .equ/.set NAME, expr   .org OFFSET   .align N (2^N)
                 .balign N   .word e[,e]   .byte e[,e]   .ascii/.asciz/.string "s"
                 .rept N / .endr   .text/.data/.section/.globl/.global/.type (ignored)
+                .include "file"  (searched next to the including file, then -I dirs;
+                                  error line numbers then count the expanded text)
   - RV32I base, csrrw/s/c(+i), mret, wfi, ecall, ebreak, fence
   - pseudo: li la mv not neg j jr ret call nop beqz bnez bltz bgez blez bgtz
             bgt ble bgtu bleu csrr csrw csrs csrc csrwi csrsi csrci
@@ -21,6 +23,7 @@ Usage: rvasm.py in.S --base 0x0 -o out   -> out.bin, out.hex (32-bit words,
        little-endian, one per line for $readmemh), out.sym
 """
 import argparse
+import os
 import re
 import struct
 import sys
@@ -248,6 +251,8 @@ class Assembler:
         out, rept = [], None
         for ln_no, raw in enumerate(src.splitlines(), 1):
             line = re.sub(r'/\*.*?\*/', '', raw)
+            if line.lstrip().startswith(('#', '//')):     # whole-line comment (may contain quotes)
+                continue
             line = re.split(r'(?<!\\)#|//', line, maxsplit=1)[0] if '"' not in line else \
                 re.sub(r'\s(#|//).*$', '', line)
             line = line.strip()
@@ -330,16 +335,37 @@ class Assembler:
         return out
 
 
+def read_source(path, inc_dirs, depth=0):
+    """Return the text of `path` with every `.include "file"` line expanded."""
+    if depth > 8:
+        raise AsmError(f"{path}: .include nested too deep")
+    out = []
+    for raw in open(path).read().splitlines():
+        m = re.fullmatch(r'\s*\.include\s+"([^"]+)"\s*(?:(#|//).*)?', raw)
+        if not m:
+            out.append(raw)
+            continue
+        for d in [os.path.dirname(path) or '.'] + inc_dirs:
+            cand = os.path.join(d, m.group(1))
+            if os.path.isfile(cand):
+                out.append(read_source(cand, inc_dirs, depth + 1))
+                break
+        else:
+            raise AsmError(f"{path}: cannot find include '{m.group(1)}'")
+    return '\n'.join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src')
     ap.add_argument('--base', default='0')
     ap.add_argument('-o', required=True, help='output prefix')
     ap.add_argument('--pad-words', type=int, default=0, help='pad .hex to N words')
+    ap.add_argument('-I', dest='inc', action='append', default=[], help='.include search dir')
     args = ap.parse_args()
     asm = Assembler(int(args.base, 0))
     try:
-        blob = asm.assemble(open(args.src).read())
+        blob = asm.assemble(read_source(args.src, args.inc))
     except AsmError as e:
         sys.exit(f"{args.src}: {e}")
     blob += b'\x00' * ((-len(blob)) % 4)

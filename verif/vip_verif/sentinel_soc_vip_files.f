@@ -241,6 +241,11 @@ verif/vip_verif/gpio_vip/GpioEnvPkg.sv
 verif/vip_verif/timer_vip/timer_irq_if.sv
 verif/vip_verif/tests/irq_mon_if.sv
 
+// Core mode (real Ibex + firmware tests): boot flash model, mailbox interface
++incdir+verif/vip_verif/fw
+verif/soc/spi_flash_model.sv
+verif/vip_verif/fw/fw_if.sv
+
 verif/soc_verif/sentinel_soc_if.sv
 verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv
 verif/vip_verif/sentinel_soc_vip_uvm_top.sv

@@ -9,6 +9,9 @@ verif/sim/
 
 # Cadence Xcelium specific
 xcelium.d/
+xcelium_*.d/
+logs/
+regress_logs/
 *.history
 xrun.key
 

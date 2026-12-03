@@ -1,0 +1,29 @@
+# =============================================================================
+# G6 test list -- one line per test. regress.sh runs every line.
+# Add your own lines; do not edit other people's.
+#
+# Columns (whitespace separated, use - for "none"):
+#   id      unique short name (log: regress_logs/<id>.log)
+#   mode    nocore | core | fw | tb
+#             nocore  UVM test class, OBI agent drives the bus
+#             core    UVM test class extending soc_fw_base_test
+#             fw      firmware name; runs the generic soc_fw_test +FW=<name>
+#             tb      plain testbench: target = filelist, passes on "TEST PASSED"
+#   target  UVM test class | firmware name | filelist
+#   args    extra xrun args joined with commas (e.g. +TAMPER), or -
+#   g6      checklist row(s), e.g. 6.7 or 6.8,6.14
+#   owner   who maintains it
+# =============================================================================
+# id              mode    target                              args      g6           owner
+memmap            nocore  sentinel_soc_vip_memmap_test        -         6.7          abhinav
+irq               nocore  sentinel_soc_vip_irq_test           -         6.5          abhinav
+uart_vip          nocore  sentinel_soc_vip_uart_test          -         6.4          vip
+spi_vip           nocore  sentinel_soc_vip_spi_test           -         6.4          vip
+jtag_vip          nocore  sentinel_soc_vip_jtag_test          -         6.4          vip
+fw_smoke          fw      g6_smoke                            -         6.1          abhinav
+full_soc          tb      verif/soc/files_full_soc.f          -         6.9,6.10     abhinav
+full_soc_tamper   tb      verif/soc/files_full_soc.f          +TAMPER   6.9,6.10     abhinav
+full_soc_big      tb      verif/soc/files_full_soc.f          +BIGIMAGE 6.11,6.18    abhinav
+secure_boot_dbg   tb      verif/debugger/files_secure_boot_dbg.f -      6.10         abhinav
+dift_dbg          tb      verif/debugger/files_dift_dbg.f     -         6.17         abhinav
+dift_core         tb      verif/dift_verif/files_dift.f       -         6.17         abhinav

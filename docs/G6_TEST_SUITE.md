@@ -161,7 +161,7 @@ make test T=<class>
 | Row | What | Status | Owner | Test type |
 |---|---|---|---|---|
 | 6.1 | Test environment | Done | Abhinav | `fw_smoke` |
-| 6.2 | Register test | 1419/1421, timer fix pending | Abhinav | `regs` |
+| 6.2 | Register test | Done (1423 checks) | Abhinav | `regs` |
 | 6.3 | Register field coverage | Done (100%) | Abhinav | `regs` |
 | 6.4 | Peripheral VIP tests | Done (basic) | — | `*_vip` |
 | 6.5 | Interrupt path | Done | Abhinav | `irq` |
@@ -174,7 +174,7 @@ make test T=<class>
 | 6.14 | Backpressure / reset during traffic | **Open** | | nocore |
 | 6.15 | SoC functional coverage | Not started | Abhinav | covergroups |
 | 6.16 | Code coverage (block 75%, expr 72%, toggle 74%, FSM 70%) | In progress | Abhinav | `COV=1` |
-| 6.17 | Full regression clean | 12/13 | all | `regress.sh` |
+| 6.17 | Full regression clean | 13/13 | all | `regress.sh` |
 | 6.18 | Long runs, no deadlock | **Open** (partial: `full_soc_big`) | | fw / nocore |
 | 6.19 | RTL freeze | Not started | | — |
 

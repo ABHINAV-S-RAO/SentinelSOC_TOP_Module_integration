@@ -85,14 +85,17 @@ cat "$summary"
 echo "--- $npass passed, $nfail failed (seed $SEED) ---"
 
 if [ "$COV" = "1" ]; then
-  runs=$(ls -d cov_work/g6/*/ 2>/dev/null | tr '\n' ' ')
+  # absolute paths: IMC prefixes relative merge paths with cov_work/
+  runs=$(ls -d "$PWD"/cov_work/g6/*/ 2>/dev/null | tr '\n' ' ')
+  merged="$PWD/cov_work/g6_merged"
   if [ -z "$runs" ]; then
     echo "COV=1 but no coverage runs in cov_work/g6" >&2
   else
     echo ">>> merging coverage: $runs"
+    rm -f "$LOGS/coverage.txt" "$LOGS/coverage_overall.txt"
     rep="final_soc_top final_soc_top.* final_soc_top.*.*"
-    $IMC -execcmd "merge $runs -out cov_work/g6_merged -overwrite -initial_model union_all; \
-load -run cov_work/g6_merged; \
+    $IMC -execcmd "merge $runs -out $merged -overwrite -initial_model union_all; \
+load -run $merged; \
 report -summary -inst -cumulative on -metrics block:expression:toggle:fsm -out $LOGS/coverage.txt $rep; \
 report -summary -inst -cumulative on -out $LOGS/coverage_overall.txt $rep; \
 exit" > "$LOGS/imc.log" 2>&1

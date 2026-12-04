@@ -15,7 +15,8 @@
 //   3. plus directed checks for the special ones: UART divisor latches behind
 //      DLAB, THR really transmits (LSR.TEMT 0 -> 1), IIR/FCR share an address,
 //      SPI TXFIFO push shows in STATUS, GPIO PADOUTSET/CLR, CLINT mtime counts,
-//      timer CMP write clears VALUE and VALUE counts when enabled, CTRL1 cannot
+//      timer CMP write clears VALUE, VALUE counts when enabled and wraps from
+//      FFFFFFFF even when stopped (PULP IP behaviour), CTRL1 cannot
 //      fake boot_done, CTRL0 ISRAM lock is sticky and blocks ISRAM writes.
 //   4. mode sweeps that drive the 6.3 covergroups (soc_reg_cov.sv) to 100 %,
 //      each write read back.
@@ -127,6 +128,7 @@ class soc_regs_seq extends uvm_sequence #(obi_seq_item);
       g = map.regs[i];
       case (g.kind)
         REG_RW: begin
+          pats[0] = g.ones;                         // FFFFFFFF unless the map says otherwise
           foreach (pats[p])
             wr(g, pats[p], (pats[p] & g.rw_mask) | (g.reset & ~g.rw_mask), g.chk_mask);
           w(g.id, {g.full_name(), " restore"}, g.addr, g.reset);
@@ -248,6 +250,9 @@ class soc_regs_seq extends uvm_sequence #(obi_seq_item);
     result(val.id, "TIMER.T0_VALUE counts when enabled", v != 0 && v < 32'h5000, $sformatf("VALUE=%08h", v));
     w(ctl.id, "TIMER.T0_CTRL disable", ctl.addr, 32'h0);
     w(cmp.id, "TIMER.T0_CMP restore", cmp.addr, 32'h0);
+    // PULP apb_timer: VALUE == FFFFFFFF overflows and clears even when stopped
+    w(val.id, "TIMER.T0_VALUE = FFFFFFFF (stopped)", val.addr, 32'hFFFF_FFFF);
+    r(val.id, "TIMER.T0_VALUE wrapped to 0 (overflow)", val.addr, 32'h0);
 
     // CTRL1 (boot_done_set) was written with 1 in step 2: boot_done must
     // still be 0 -- software cannot fake the hardware boot hand-over

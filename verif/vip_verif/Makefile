@@ -22,7 +22,7 @@ FILE_LIST = verif/vip_verif/sentinel_soc_vip_files.f
 SEED     ?= 1
 EXTRA    ?=
 
-XRUN_COMMON = -uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $(SEED)
+XRUN_COMMON = -uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $(SEED) -coverage functional -covoverwrite
 XRUN_NOCORE = $(XRUN_COMMON) +define+NO_CORE -xmlibdirname xcelium_nocore.d
 XRUN_CORE   = $(XRUN_COMMON) -xmlibdirname xcelium_core.d
 
@@ -34,9 +34,9 @@ ifdef NOWAVES
 endif
 
 # Old targets keep their original options
-XRUN_OPTS = -uvm -access +rw +define+NO_CORE -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps
+XRUN_OPTS = -uvm -access +rw +define+NO_CORE -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -coverage functional -covoverwrite
 
-.PHONY: all clean test fw images regress test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
+.PHONY: all clean test fw images regress regress_cov test_regs test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
 
 all: test_reg
 
@@ -64,6 +64,10 @@ images:
 
 regress:
 	cd ../.. && bash verif/vip_verif/regress.sh
+
+# Regression + merged code coverage (6.16). Needs IMC 22.09 on PATH.
+regress_cov:
+	cd ../.. && COV=1 bash verif/vip_verif/regress.sh
 
 # -----------------------------------------------------------------------------
 # Original per-test targets (no-core)
@@ -104,6 +108,10 @@ test_memmap:
 # Interrupt sources, masking and priority (checklist 6.5 / 6.15)
 test_irq:
 	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_irq_test
+
+# Register test + register field coverage (checklist 6.2 / 6.3)
+test_regs:
+	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_reg_test
 
 # -----------------------------------------------------------------------------
 # Cleanup

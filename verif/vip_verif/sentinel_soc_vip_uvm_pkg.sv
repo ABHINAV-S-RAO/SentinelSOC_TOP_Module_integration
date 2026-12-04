@@ -1130,6 +1130,11 @@ endclass
   `include "soc_memmap_test.sv"
   `include "soc_irq_test.sv"
 
+  // Register test (6.2) + register field coverage (6.3)
+  `include "soc_reg_map.sv"
+  `include "soc_reg_cov.sv"
+  `include "soc_reg_test.sv"
+
   // ---------------------------------------------------------------------------
   // Core-mode (firmware) tests, verif/vip_verif/fw/
   // ---------------------------------------------------------------------------

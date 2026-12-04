@@ -43,6 +43,7 @@ class soc_reg_def extends uvm_object;
   logic [31:0]   wval;      // REG_RO / REG_WO / REG_VOL: value the test writes
   bit            werr;      // a write is expected to return a bus error
   bit            banked;    // shares its address (UART DLL/DLM behind DLAB)
+  logic [31:0]   ones = 32'hFFFF_FFFF;  // REG_RW: the "all ones" pattern to use
 
   function new(string name = "soc_reg_def");
     super.new(name);
@@ -167,8 +168,14 @@ class soc_reg_map extends uvm_object;
     add_spi("SPI2", 32'h1050_2000);
 
     // ---------------------------------------------------------------- TIMER (2 timers)
+    // VALUE == FFFFFFFF raises the overflow IRQ and clears VALUE on the next
+    // clock even with the timer disabled (unmodified PULP apb_timer, timer.sv
+    // irq logic is not gated by ENABLE). So the all-ones pattern is FFFFFFFE;
+    // the wrap itself is checked in directed().
     for (int t = 0; t < 2; t++) begin
-      void'(add("TIMER", $sformatf("T%0d_VALUE", t), 32'h1050_1000 + 16 * t,       REG_RW, "RW (counts when enabled)", 32'h0, 32'hFFFF_FFFF));
+      soc_reg_def tv;
+      tv = add("TIMER", $sformatf("T%0d_VALUE", t), 32'h1050_1000 + 16 * t,        REG_RW, "RW (counts when enabled)", 32'h0, 32'hFFFF_FFFF);
+      tv.ones = 32'hFFFF_FFFE;
       void'(add("TIMER", $sformatf("T%0d_CTRL",  t), 32'h1050_1000 + 16 * t + 4,   REG_RW, "RW",                        32'h0, 32'hFFFF_FFFF));
       void'(add("TIMER", $sformatf("T%0d_CMP",   t), 32'h1050_1000 + 16 * t + 8,   REG_RW, "RW (write clears VALUE)",   32'h0, 32'hFFFF_FFFF));
     end

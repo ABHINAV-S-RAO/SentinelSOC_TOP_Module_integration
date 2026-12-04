@@ -659,9 +659,11 @@ hook_plic_timer:
 
 hook_plic_uart:
     li   t1, UART_BASE
+    sw   zero, 0x04(t1)                # disable IER FIRST so THRE cannot re-latch
     lw   t2, 0x08(t1)                  # read IIR (clears THRE)
     sw   t2, TD_UART_IIR(t0)
-    sw   zero, 0x04(t1)                # disable IER
+    nop
+    nop
     j    hook_plic_done
 
 hook_plic_spi2:

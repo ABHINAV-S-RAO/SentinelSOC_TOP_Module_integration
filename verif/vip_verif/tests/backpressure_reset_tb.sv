@@ -418,7 +418,12 @@ module backpressure_reset_tb;
   // ---------------------------------------------------------------------------
   initial begin
     logic [31:0] rd;
-    bit err;
+    bit          err;
+    logic [31:0] pat_d, pat_i;
+    logic [31:0] cap[3];
+    int          rv_cnt, gnt_cnt, rvs, cyc;
+    bit          saw_overflow_stall, saw_switch_stall;
+    logic [31:0] d_cap, i_cap;
 
     force_nocore(1'b1);
     por_reset(6);
@@ -430,8 +435,8 @@ module backpressure_reset_tb;
     u_bootrom.mem[0] = 32'h1357_2468;
     for (int gs = 0; gs <= 5; gs += 2) begin
       for (int rv = 1; rv <= 5; rv += 2) begin
-        logic [31:0] pat_d = 32'hA500_0000 ^ (gs * 32'h0101_0000) ^ rv;
-        logic [31:0] pat_i = ~pat_d;
+        pat_d = 32'hA500_0000 ^ (gs * 32'h0101_0000) ^ rv;
+        pat_i = ~pat_d;
         dsram_gnt_stall = gs; dsram_rv_delay = rv;
         isram_gnt_stall = gs; isram_rv_delay = rv;
         boot_gnt_stall  = gs; boot_rv_delay  = rv;
@@ -465,10 +470,9 @@ module backpressure_reset_tb;
 
     // Issue 3 back-to-back pipelined DSRAM reads with rvalid delayed 5 cycles
     begin
-      logic [31:0] cap[3];
-      int rv_cnt = 0;
-      int gnt_cnt = 0;
-      bit saw_overflow_stall = 1'b0;
+      rv_cnt = 0;
+      gnt_cnt = 0;
+      saw_overflow_stall = 1'b0;
 
       for (int k = 0; k < 3; k++) begin
         @(negedge clk_i);
@@ -504,9 +508,8 @@ module backpressure_reset_tb;
 
     // Cross-slave stall: DSRAM in-flight (5 cycles) -> immediately request ISRAM
     begin
-      bit saw_switch_stall = 1'b0;
-      logic [31:0] d_cap, i_cap;
-      int rvs = 0;
+      saw_switch_stall = 1'b0;
+      rvs = 0;
 
       @(negedge clk_i);
       tb_req <= 1'b1; tb_we <= 1'b0; tb_be <= 4'hF; tb_addr <= 32'h0002_0200;
@@ -677,7 +680,7 @@ module backpressure_reset_tb;
 
     // Wait for core to store 1 into DSRAM 0x0002_0500 under stalls
     begin
-      int cyc = 0;
+      cyc = 0;
       while (u_dsram.mem[32'h500 >> 2] !== 32'h1 && cyc < 500) begin
         @(posedge clk_i);
         cyc++;
@@ -692,7 +695,7 @@ module backpressure_reset_tb;
     repeat (5) @(posedge clk_i);
     rst_ni = 1'b1;
     begin
-      int cyc = 0;
+      cyc = 0;
       while (u_dsram.mem[32'h500 >> 2] !== 32'h1 && cyc < 500) begin
         @(posedge clk_i);
         cyc++;

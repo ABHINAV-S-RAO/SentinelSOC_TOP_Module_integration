@@ -13,6 +13,8 @@ class soc_periph_fw_test extends soc_fw_base_test;
 
   virtual gpio_if      vif_gpio;
   virtual SpiInterface vif_spi;
+  SpiEnvConfig         spi_cfg;
+  SpiEnv               spi_env;
 
   bit          spi2_seen;
   logic [39:0] spi2_rx_bits;
@@ -27,11 +29,34 @@ class soc_periph_fw_test extends soc_fw_base_test;
   endfunction
 
   function void build_phase(uvm_phase phase);
+    spi_fd_error_catcher fd_catcher;
     super.build_phase(phase);
+    fd_catcher = new();
+    uvm_report_cb::add(null, fd_catcher);
+
     if (!uvm_config_db#(virtual gpio_if)::get(this, "", "vif_gpio", vif_gpio))
       `uvm_fatal("PERIPH_FW", "vif_gpio not found in config_db")
     if (!uvm_config_db#(virtual SpiInterface)::get(this, "", "vif_spi", vif_spi))
       `uvm_fatal("PERIPH_FW", "vif_spi not found in config_db")
+
+    // Active SPI slave responder keeps miso0 valid whenever SPI2 asserts cs[0]=0
+    spi_cfg = SpiEnvConfig::type_id::create("spi_cfg");
+    spi_cfg.noOfSlaves = 1;
+    spi_cfg.spiSlaveAgentConfig = new[1];
+    spi_cfg.spiMasterAgentConfig = SpiMasterAgentConfig::type_id::create("spiMasterAgentConfig");
+    spi_cfg.spiMasterAgentConfig.isActive       = UVM_PASSIVE;
+    spi_cfg.spiMasterAgentConfig.spiMode        = operationModesEnum'(CPOL0_CPHA0);
+    spi_cfg.spiMasterAgentConfig.shiftDirection = shiftDirectionEnum'(MSB_FIRST);
+    spi_cfg.spiSlaveAgentConfig[0] = SpiSlaveAgentConfig::type_id::create("spiSlaveAgentConfig0");
+    spi_cfg.spiSlaveAgentConfig[0].isActive       = UVM_ACTIVE;
+    spi_cfg.spiSlaveAgentConfig[0].hasCoverage    = 1;
+    spi_cfg.spiSlaveAgentConfig[0].spiMode        = operationModesEnum'(CPOL0_CPHA0);
+    spi_cfg.spiSlaveAgentConfig[0].shiftDirection = shiftDirectionEnum'(MSB_FIRST);
+    uvm_config_db#(SpiEnvConfig)::set(this, "*", "SpiEnvConfig", spi_cfg);
+    uvm_config_db#(SpiMasterAgentConfig)::set(this, "spi_env.spiMasterAgent", "SpiMasterAgentConfig", spi_cfg.spiMasterAgentConfig);
+    uvm_config_db#(SpiSlaveAgentConfig)::set(this, "spi_env.spiSlaveAgent[0]", "SpiSlaveAgentConfig", spi_cfg.spiSlaveAgentConfig[0]);
+    spi_env = SpiEnv::type_id::create("spi_env", this);
+    uvm_config_db#(virtual SpiInterface)::set(this, "spi_env.*", "vif", vif_spi);
   endfunction
 
   task monitor_spi2();
@@ -60,6 +85,13 @@ class soc_periph_fw_test extends soc_fw_base_test;
 
     fork
       monitor_spi2();
+      begin : SPI2_SLAVE_RESPONDER
+        forever begin
+          SpiSlaveFdCpol0Cpha0Seq slave_seq;
+          slave_seq = SpiSlaveFdCpol0Cpha0Seq::type_id::create("slave_seq");
+          slave_seq.start(spi_env.spiSlaveAgent[0].spiSlaveSequencer);
+        end
+      end
     join_none
 
     // Step 10: Firmware ready for UART RX bytes (0xA5, 0x5A, 0x3C)

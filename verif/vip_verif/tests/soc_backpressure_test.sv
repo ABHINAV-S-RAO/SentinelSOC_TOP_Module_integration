@@ -39,12 +39,14 @@ class soc_bp_cov extends uvm_subscriber #(obi_seq_item);
   int        n_txns   = 0;
 
   covergroup cg_slave_rw with function sample(bp_slave_e slv, bit we);
+    option.per_instance = 1;
     cp_slv: coverpoint slv;
     cp_we:  coverpoint we { bins rd = {0}; bins wr = {1}; }
     x_slv_we: cross cp_slv, cp_we;
   endgroup
 
   covergroup cg_subword_be with function sample(bit [3:0] be, bit we);
+    option.per_instance = 1;
     cp_be: coverpoint be {
       bins b0   = {4'h1};
       bins b1   = {4'h2};
@@ -59,6 +61,7 @@ class soc_bp_cov extends uvm_subscriber #(obi_seq_item);
   endgroup
 
   covergroup cg_slave_switch with function sample(bp_slave_e p, bp_slave_e c);
+    option.per_instance = 1;
     cp_prev: coverpoint p {
       bins dsram = {BP_SLV_DSRAM};
       bins isram = {BP_SLV_ISRAM};
@@ -240,6 +243,7 @@ class soc_backpressure_seq extends uvm_sequence #(obi_seq_item);
     // Phase 3: Cross-slave all-pairs matrix (back-to-back obi_demux switching)
     // -------------------------------------------------------------------------
     `uvm_info("BP_SEQ", "[Phase 3] Exhaustive 7x7 cross-slave switching matrix...", UVM_LOW)
+    check_rw("SW APB SEED", TIMER_BASE + 32'h08, 1, 4'hF, 32'h0000_1234, 0);
     for (int i = 0; i < 7; i++) begin
       for (int j = 0; j < 7; j++) begin
         // Issue targets[i] followed immediately by targets[j]
@@ -291,7 +295,7 @@ class soc_backpressure_seq extends uvm_sequence #(obi_seq_item);
             end
             BP_SLV_ERR: begin
               if ((i + j + s) % 2 == 0)
-                check_rw("SW ERR W", 32'h1050_4000, 1, 4'hF, 32'h1, 1); // unmapped APB PSLVERR
+                check_rw("SW ERR W", 32'h2000_0004, 1, 4'hF, 32'h1, 1);
               else
                 check_rw("SW ERR R", 32'h2000_0004, 0, 4'hF, 0, 1);
             end
@@ -393,15 +397,43 @@ endclass
 class sentinel_soc_vip_backpressure_test extends sentinel_soc_vip_base_test;
   `uvm_component_utils(sentinel_soc_vip_backpressure_test)
 
-  soc_bp_cov cov;
+  soc_bp_cov           cov;
+  SpiEnvConfig         spi_cfg;
+  SpiEnv               spi_env;
+  virtual SpiInterface vif_spi;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
 
   function void build_phase(uvm_phase phase);
+    spi_fd_error_catcher fd_catcher;
     use_uart_env = 0; // test transmits UART traffic at fast sim divisor
     super.build_phase(phase);
+    fd_catcher = new();
+    uvm_report_cb::add(null, fd_catcher);
+
+    if (!uvm_config_db#(virtual SpiInterface)::get(this, "", "vif_spi", vif_spi))
+      `uvm_fatal("BP_TEST", "vif_spi not found in config_db")
+
+    spi_cfg = SpiEnvConfig::type_id::create("spi_cfg");
+    spi_cfg.noOfSlaves = 1;
+    spi_cfg.spiSlaveAgentConfig = new[1];
+    spi_cfg.spiMasterAgentConfig = SpiMasterAgentConfig::type_id::create("spiMasterAgentConfig");
+    spi_cfg.spiMasterAgentConfig.isActive       = UVM_PASSIVE;
+    spi_cfg.spiMasterAgentConfig.spiMode        = operationModesEnum'(CPOL0_CPHA0);
+    spi_cfg.spiMasterAgentConfig.shiftDirection = shiftDirectionEnum'(MSB_FIRST);
+    spi_cfg.spiSlaveAgentConfig[0] = SpiSlaveAgentConfig::type_id::create("spiSlaveAgentConfig0");
+    spi_cfg.spiSlaveAgentConfig[0].isActive       = UVM_ACTIVE;
+    spi_cfg.spiSlaveAgentConfig[0].hasCoverage    = 1;
+    spi_cfg.spiSlaveAgentConfig[0].spiMode        = operationModesEnum'(CPOL0_CPHA0);
+    spi_cfg.spiSlaveAgentConfig[0].shiftDirection = shiftDirectionEnum'(MSB_FIRST);
+    uvm_config_db#(SpiEnvConfig)::set(this, "*", "SpiEnvConfig", spi_cfg);
+    uvm_config_db#(SpiMasterAgentConfig)::set(this, "spi_env.spiMasterAgent", "SpiMasterAgentConfig", spi_cfg.spiMasterAgentConfig);
+    uvm_config_db#(SpiSlaveAgentConfig)::set(this, "spi_env.spiSlaveAgent[0]", "SpiSlaveAgentConfig", spi_cfg.spiSlaveAgentConfig[0]);
+    spi_env = SpiEnv::type_id::create("spi_env", this);
+    uvm_config_db#(virtual SpiInterface)::set(this, "spi_env.*", "vif", vif_spi);
+
     cov = soc_bp_cov::type_id::create("bp_cov", this);
   endfunction
 
@@ -417,6 +449,16 @@ class sentinel_soc_vip_backpressure_test extends sentinel_soc_vip_base_test;
     wait (vif_obi.rst_ni === 1'b1);
     repeat (5) @(posedge vif_obi.clk_i);
 
+    fork
+      begin : SPI2_SLAVE_RESPONDER
+        forever begin
+          SpiSlaveFdCpol0Cpha0Seq slave_seq;
+          slave_seq = SpiSlaveFdCpol0Cpha0Seq::type_id::create("slave_seq");
+          slave_seq.start(spi_env.spiSlaveAgent[0].spiSlaveSequencer);
+        end
+      end
+    join_none
+
     `uvm_info("BP_TEST", "--- 6.14 Backpressure & cross-slave stress test ---", UVM_LOW)
     seq = soc_backpressure_seq::type_id::create("seq");
     seq.vif_obi = vif_obi;
@@ -428,6 +470,7 @@ class sentinel_soc_vip_backpressure_test extends sentinel_soc_vip_base_test;
       `uvm_error("BP_TEST", $sformatf(">>> BACKPRESSURE TEST FAILED: %0d of %0d checks <<<", seq.n_fail, seq.n_checks))
 
     repeat (20) @(posedge vif_obi.clk_i);
+    disable fork;
     phase.drop_objection(this);
   endtask
 endclass

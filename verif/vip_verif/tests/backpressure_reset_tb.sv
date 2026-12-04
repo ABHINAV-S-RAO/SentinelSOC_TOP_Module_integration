@@ -350,11 +350,11 @@ module backpressure_reset_tb;
   task automatic jtag_tick(input logic tms_v, input logic tdi_v, output logic tdo_v);
     jtag_tms = tms_v;
     jtag_tdi = tdi_v;
-    #20;
+    repeat (4) @(posedge clk_i);
     jtag_tck = 1'b1;
-    #10;
+    repeat (2) @(posedge clk_i);
     tdo_v    = jtag_tdo;
-    #10;
+    repeat (2) @(posedge clk_i);
     jtag_tck = 1'b0;
   endtask
 
@@ -365,6 +365,7 @@ module backpressure_reset_tb;
     jtag_trst_n = 1'b1;
     repeat (5) jtag_tick(1'b1, 1'b0, d);
     jtag_tick(1'b0, 1'b0, d); // RTI
+    repeat (4) jtag_tick(1'b0, 1'b0, d);
   endtask
 
   task automatic jtag_shift_ir(input logic [4:0] ir);
@@ -400,15 +401,19 @@ module backpressure_reset_tb;
 
   task automatic dmi_write(input logic [6:0] addr, input logic [31:0] data);
     logic [31:0] unused;
+    logic d;
     jtag_shift_ir(5'h11);
     jtag_shift_dmi(addr, data, 2'h2, unused);
+    repeat (8) jtag_tick(1'b0, 1'b0, d);
     jtag_shift_dmi(7'h0, 32'h0, 2'h0, unused);
     repeat (6) @(posedge clk_i);
   endtask
 
   task automatic dmi_read(input logic [6:0] addr, output logic [31:0] rdata);
+    logic d;
     jtag_shift_ir(5'h11);
     jtag_shift_dmi(addr, 32'h0, 2'h1, rdata);
+    repeat (8) jtag_tick(1'b0, 1'b0, d);
     jtag_shift_dmi(7'h0, 32'h0, 2'h0, rdata);
     repeat (6) @(posedge clk_i);
   endtask

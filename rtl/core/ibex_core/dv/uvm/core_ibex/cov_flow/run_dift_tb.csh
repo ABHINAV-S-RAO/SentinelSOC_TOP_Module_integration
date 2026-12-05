@@ -6,7 +6,7 @@ setenv LOWRISC_IP_DIR $PRJ_DIR/vendor/lowrisc_ip
 set CCF      = $PRJ_DIR/dv/uvm/core_ibex/cov_flow/sentinel_cover.ccf
 set FILELIST = $PRJ_DIR/dv/uvm/core_ibex/cov_flow/dift_tb.f
 set OUT      = $cwd/dift_cov
-set DEFS     = (-define DIFT -nowarn COVDEF)
+set DEFS = (-f $PRJ_DIR/dv/uvm/core_ibex/ibex_dv_defines.f -define UVM_REGEX_NO_DPI -uvm -uvmhome CDNS-1.2 -nowarn COVDEF)
 set COV      = (-coverage all -covfile $CCF -covdut ibex_core -covworkdir $OUT -covscope coverage -covtest dift_directed)
 
 rm -rf xcelium.d INCA_libs worklib cds.lib hdl.var $OUT

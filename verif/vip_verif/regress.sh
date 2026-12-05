@@ -6,6 +6,8 @@
 #   bash verif/vip_verif/regress.sh memmap fw_smoke only these ids
 #   SEED=random bash verif/vip_verif/regress.sh     seed for every UVM test
 #   COV=1 bash verif/vip_verif/regress.sh           + code coverage (6.16)
+#   MERGE_ONLY=1 bash verif/vip_verif/regress.sh    no tests, only redo the
+#                                                   coverage merge + reports
 #
 # Run from the repo root. Logs: regress_logs/<id>.log, table:
 # regress_logs/summary.txt. Exit code 1 if anything failed.
@@ -28,6 +30,8 @@ LOGS=regress_logs
 SEED=${SEED:-1}
 UVM="-uvm -access +rw -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -svseed $SEED -coverage functional -covoverwrite"
 COV=${COV:-0}
+MERGE_ONLY=${MERGE_ONLY:-0}
+[ "$MERGE_ONLY" = "1" ] && COV=1
 IMC=${IMC:-imc}
 CS=""
 [ "$COV" = "1" ] && CS="_cov"
@@ -53,6 +57,7 @@ tb_ok() {
 }
 
 while read -r id mode target args g6 owner; do
+  [ "$MERGE_ONLY" = "1" ] && break
   case "$id" in ''|\#*) continue ;; esac
   if [ "$want" != "  " ] && [[ "$want" != *" $id "* ]]; then continue; fi
   [ "$args" = "-" ] && args="" || args=${args//,/ }
@@ -80,9 +85,18 @@ while read -r id mode target args g6 owner; do
   printf "%-18s %-7s %-6s %-12s %s\n" "$id" "$mode" "$res" "$g6" "$owner" >> "$summary"
 done < "$LIST"
 
-echo
-cat "$summary"
-echo "--- $npass passed, $nfail failed (seed $SEED) ---"
+if [ "$MERGE_ONLY" != "1" ]; then
+  echo
+  cat "$summary"
+  echo "--- $npass passed, $nfail failed (seed $SEED) ---"
+fi
+
+if [ "$COV" = "1" ] && $IMC -version 2>&1 | grep -q "15\.20"; then
+  echo "IMC on PATH is the old 15.20 (cannot read these databases)." >&2
+  echo "Run: source /home/install/imc_cshrc   then: MERGE_ONLY=1 bash verif/vip_verif/regress.sh" >&2
+  COV=0
+  nfail=$((nfail+1))
+fi
 
 if [ "$COV" = "1" ]; then
   # absolute paths: IMC prefixes relative merge paths with cov_work/

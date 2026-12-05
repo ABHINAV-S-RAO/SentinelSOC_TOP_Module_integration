@@ -427,4 +427,10 @@ module core_ibex_tb_top;
       end
     end
   end
+
+  `ifdef DIFT
+    initial $display("TB_INFO: compiled WITH DIFT");
+  `else
+    initial $display("TB_INFO: compiled WITHOUT DIFT");
+  `endif
 endmodule

@@ -263,7 +263,7 @@
       -coverage all
       -nowarn COVDEF
       -covfile <xlm_cov_cfg_file>
-      -covdut ibex_top
+      -covdut ibex_core
     wave_opts: >
       -access rwc -linedebug
     cosim_opts: >

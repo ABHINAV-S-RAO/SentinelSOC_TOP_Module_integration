@@ -14,10 +14,6 @@
 //     BOOT_ADDR + 0x400 = 0x1000_0400.  One handler serves all tests.
 //  5. run_program cycle budget raised for multi-cycle tests (M-ext, chains).
 // =============================================================================
-
-`ifndef DIFT
-  `define DIFT
-`endif
 `timescale 1ns/1ps
 
 module ibex_core_tb;
@@ -180,7 +176,7 @@ module ibex_core_tb;
     .MHPMCounterNum   (0),
     .RV32M            (RV32MFast),
     .RV32B            (RV32BNone),
-    .WritebackStage   (1'b0),
+    .WritebackStage   (1'b1),
     .BranchTargetALU  (1'b0),
     .ICache           (1'b0),
     .BranchPredictor  (1'b0),

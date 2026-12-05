@@ -22,8 +22,9 @@
     .include "g6_start.S"
 
     .equ MCAUSE_IFETCH_FAULT, 1
-    .equ UART_LCR,  0x0C
     .equ UART_IER,  0x04
+    .equ UART_IIR,  0x08
+    .equ UART_LCR,  0x0C
 
     # TEST_DATA scratch offsets
     .equ OFF_TRACE_IDX,   32
@@ -687,8 +688,9 @@ nest_mei:
     li   t4, PLIC_CLAIM
     lw   t5, 0(t4)                     # claim IRQ_UART
     li   t6, UART_BASE
-    sw   zero, UART_IER(t6)            # clear UART THRE source
-    sw   t5, 0(t4)                     # complete PLIC
+    sw   zero, UART_IER(t6)            # disable UART THRE enable
+    lw   zero, UART_IIR(t6)            # read IIR to clear latched THRE interrupt
+    sw   t5, 0(t4)                     # complete PLIC after source is low
     li   a3, 0x22
     call log_trace
     li   t0, TEST_DATA

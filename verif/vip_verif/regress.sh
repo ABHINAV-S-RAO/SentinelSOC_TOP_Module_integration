@@ -124,7 +124,7 @@ exit" > "$LOGS/imc.log" 2>&1
     # loses the code-coverage report above.
     rm -f "$LOGS/func_coverage.txt"
     $IMC -execcmd "load -run $merged; \
-report -detail -metrics covergroup -all -cumulative on -out $LOGS/func_coverage.txt final_soc_top.u_func_cov; \
+report -detail -metrics covergroup -all -out $LOGS/func_coverage.txt final_soc_top.u_func_cov; \
 exit" > "$LOGS/imc_func.log" 2>&1
     if [ -f "$LOGS/func_coverage.txt" ]; then
       echo "functional coverage (6.15): $LOGS/func_coverage.txt"

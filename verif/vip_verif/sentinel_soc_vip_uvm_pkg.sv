@@ -1130,6 +1130,7 @@ endclass
   `include "soc_memmap_test.sv"
   `include "soc_irq_test.sv"
   `include "soc_backpressure_test.sv"
+  `include "soc_rand_stress_test.sv"
 
   // Register test (6.2) + register field coverage (6.3)
   `include "soc_reg_map.sv"

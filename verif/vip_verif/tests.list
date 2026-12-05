@@ -32,3 +32,5 @@ mem_march         fw      g6_mem_march                        -         6.12    
 periph_baremetal  core    soc_periph_fw_test                  -         6.12         maanya
 backpressure_rst  nocore  sentinel_soc_vip_backpressure_test  -         6.14         maanya
 obi_stall_rst     tb      verif/vip_verif/tests/files_backpressure_reset.f - 6.14    maanya
+rand_stress       nocore  sentinel_soc_vip_rand_stress_test   -         6.8          maanya
+traps             fw      g6_traps                            -         6.13         maanya

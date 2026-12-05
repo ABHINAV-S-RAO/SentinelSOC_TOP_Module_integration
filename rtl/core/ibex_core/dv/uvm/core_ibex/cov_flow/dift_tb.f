@@ -41,7 +41,7 @@ ${LOWRISC_IP_DIR}/ip/prim/rtl/prim_secded_39_32_enc.sv
 ${LOWRISC_IP_DIR}/ip/prim/rtl/prim_secded_39_32_dec.sv
 ${LOWRISC_IP_DIR}/ip/prim/rtl/prim_secded_72_64_enc.sv
 ${LOWRISC_IP_DIR}/ip/prim/rtl/prim_secded_72_64_dec.sv
-
++incdir+${LOWRISC_IP_DIR}/dv/sv/dv_utils
 +incdir+${PRJ_DIR}/rtl
 ${PRJ_DIR}/rtl/ibex_pkg.sv
 ${PRJ_DIR}/rtl/ibex_tracer_pkg.sv

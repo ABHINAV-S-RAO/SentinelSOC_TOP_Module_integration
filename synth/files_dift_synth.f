@@ -3,9 +3,9 @@
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim/rtl
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim_generic/rtl
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/dv/sv/dv_utils
-+incdir+.bender/git/checkouts/common_cells-229df333cc9dff23/include
-+incdir+.bender/git/checkouts/apb-1b178314edfb6925/include
-+incdir+.bender/git/checkouts/obi-75858655e8b256db/include
++incdir+rtl/vendor/common_cells/include
++incdir+rtl/vendor/apb/include
++incdir+rtl/vendor/obi/include
 
 rtl/core/ibex_core/rtl/ibex_pkg.sv
 rtl/core/ibex_core/rtl/ibex_tracer_pkg.sv

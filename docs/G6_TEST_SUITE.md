@@ -11,7 +11,7 @@ All commands run on the lab server (csh) from the **repo root**.
 ## 1. Setup (once)
 
 ```
-git clone <repo url>
+git clone --recursive <repo url>
 cd SentinelSOC_TOP_Module_integration
 git checkout main
 source /home/install/imc_cshrc

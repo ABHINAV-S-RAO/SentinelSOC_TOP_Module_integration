@@ -97,6 +97,7 @@ class soc_memmap_seq extends uvm_sequence #(obi_seq_item);
 
     // ---------------------------------------------------------------- BUF (unimplemented)
     access("BUF window (unimplemented)",    32'h0004_0000, 0, '0, 1);
+    access("BUF window write (unimplemented)", 32'h0004_0000, 1, 32'h1234_5678, 1);
 
     // ---------------------------------------------------------------- VERIFY (secure boot)
     access("VERIFY_STATUS",                 32'h0005_0004, 0, '0, 0);

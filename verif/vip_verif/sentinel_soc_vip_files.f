@@ -9,9 +9,9 @@
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim/rtl
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim_generic/rtl
 // Same absolute bender paths as verif/bender_files.f and files_full_soc.f
-+incdir+/home/ibexcore/project/SentinelSOC_TOP_Module_integration/.bender/git/checkouts/common_cells-229df333cc9dff23/include
-+incdir+/home/ibexcore/project/SentinelSOC_TOP_Module_integration/.bender/git/checkouts/apb-1b178314edfb6925/include
-+incdir+/home/ibexcore/project/SentinelSOC_TOP_Module_integration/.bender/git/checkouts/obi-75858655e8b256db/include
++incdir+.bender/git/checkouts/common_cells-229df333cc9dff23/include
++incdir+.bender/git/checkouts/apb-1b178314edfb6925/include
++incdir+.bender/git/checkouts/obi-75858655e8b256db/include
 +incdir+rtl/obi_wrapper
 +incdir+verif/debugger
 
@@ -95,7 +95,6 @@ rtl/crypto/ed/master_fsm.sv
 rtl/crypto/ed/top_ed25519.sv
 rtl/crypto/otp.sv
 rtl/crypto/top_most.sv
-rtl/crypto/ed25519/sha_ed25519_obi_wrapper.sv
 
 // SoC memories
 rtl/soc/soc_bootrom.sv

@@ -102,7 +102,6 @@ rtl/crypto/ed/master_fsm.sv
 rtl/crypto/ed/top_ed25519.sv
 rtl/crypto/otp.sv
 rtl/crypto/top_most.sv
-rtl/crypto/ed25519/sha_ed25519_obi_wrapper.sv
 
 // SoC Memories & Peripherals
 // FLAGGED, NOT REMOVED: if bootrom_*/isram_* are now exported top-level

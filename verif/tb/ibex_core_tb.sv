@@ -176,7 +176,7 @@ module ibex_core_tb;
     .MHPMCounterNum   (0),
     .RV32M            (RV32MFast),
     .RV32B            (RV32BNone),
-    .RV32ZC           (RV32Zca),
+    .RV32ZC           (RV32ZcaZcbZcmp),
     .WritebackStage   (1'b1),
     .BranchTargetALU  (1'b0),
     .ICache           (1'b0),

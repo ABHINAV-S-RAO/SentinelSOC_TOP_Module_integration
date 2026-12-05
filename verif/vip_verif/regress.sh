@@ -105,6 +105,18 @@ exit" > "$LOGS/imc.log" 2>&1
     else
       echo "IMC report failed, see $LOGS/imc.log" >&2
     fi
+    # 6.15 SoC functional coverage (verif/cov/soc_func_cov.sv, bound in the
+    # chip): every bin, covered or not. Separate call so a problem here never
+    # loses the code-coverage report above.
+    rm -f "$LOGS/func_coverage.txt"
+    $IMC -execcmd "load -run $merged; \
+report -detail -metrics covergroup -all -cumulative on -out $LOGS/func_coverage.txt final_soc_top.u_func_cov; \
+exit" > "$LOGS/imc_func.log" 2>&1
+    if [ -f "$LOGS/func_coverage.txt" ]; then
+      echo "functional coverage (6.15): $LOGS/func_coverage.txt"
+    else
+      echo "IMC functional report failed, see $LOGS/imc_func.log" >&2
+    fi
   fi
 fi
 [ $nfail -eq 0 ]

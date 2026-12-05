@@ -18,6 +18,7 @@
 memmap            nocore  sentinel_soc_vip_memmap_test        -         6.7          abhinav
 irq               nocore  sentinel_soc_vip_irq_test           -         6.5          abhinav
 regs              nocore  sentinel_soc_vip_reg_test           -         6.2,6.3      abhinav
+bytes             nocore  sentinel_soc_vip_bytes_test         -         6.6          abhinav
 uart_vip          nocore  sentinel_soc_vip_uart_test          -         6.4          vip
 spi_vip           nocore  sentinel_soc_vip_spi_test           -         6.4          vip
 jtag_vip          nocore  sentinel_soc_vip_jtag_test          -         6.4          vip

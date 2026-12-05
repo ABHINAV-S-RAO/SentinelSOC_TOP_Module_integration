@@ -1134,6 +1134,7 @@ endclass
   `include "soc_reg_map.sv"
   `include "soc_reg_cov.sv"
   `include "soc_reg_test.sv"
+  `include "soc_bytes_test.sv"
 
   // ---------------------------------------------------------------------------
   // Core-mode (firmware) tests, verif/vip_verif/fw/

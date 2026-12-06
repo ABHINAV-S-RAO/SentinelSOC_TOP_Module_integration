@@ -219,6 +219,8 @@ rtl/crypto/ed/master_fsm.sv
 rtl/crypto/ed/top_ed25519.sv
 rtl/crypto/otp.sv
 rtl/crypto/top_most.sv
+rtl/soc/soc_clk_gate.sv
+rtl/soc/soc_clk_rst_ctrl.sv
 rtl/soc/soc_secure_boot.sv
 rtl/soc/soc_recovery.sv
 rtl/soc/final_soc_top.sv

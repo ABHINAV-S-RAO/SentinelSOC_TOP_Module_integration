@@ -13,10 +13,11 @@
 #define BUF_BASE     0x00040000
 #define CRYPTO_BASE  0x00050000
 #define PLIC_BASE    0x0C000000
-#define APB_QSPI_BASE 0x10500000
-#define APB_SPI_BASE  0x10502000
-#define APB_UART_BASE 0x10503000
-#define APB_GPIO_BASE 0x10600000
+#define APB_QSPI_BASE   0x10500000
+#define APB_SPI_BASE    0x10502000
+#define APB_UART_BASE   0x10503000
+#define APB_CLKRST_BASE 0x10504000
+#define APB_GPIO_BASE   0x10600000
 
 // CTRL Registers (0x00030000)
 #define CTRL_CTRL0       REG32(CTRL_BASE + 0x00)
@@ -73,6 +74,22 @@
 #define UART_LSR_THRE (1 << 5)
 #define UART_LSR_TEMT (1 << 6)
 #define UART_IER_THRE (1 << 1)
+
+// APB Clock & Reset Controller Registers (0x10504000)
+#define CLKRST_CLK_EN     REG32(APB_CLKRST_BASE + 0x00) // RW: [0]=crypto, [1]=qspi (reset=0x3)
+#define CLKRST_RST_STATUS REG32(APB_CLKRST_BASE + 0x04) // RO: [0]=last_rst_was_ndm, [5:1]=stage resets
+
+#define CLKRST_CLK_EN_CRYPTO_BIT 0
+#define CLKRST_CLK_EN_QSPI_BIT   1
+#define CLKRST_CLK_EN_CRYPTO     (1U << CLKRST_CLK_EN_CRYPTO_BIT)
+#define CLKRST_CLK_EN_QSPI       (1U << CLKRST_CLK_EN_QSPI_BIT)
+
+#define CLKRST_RST_STATUS_NDM_BIT          0
+#define CLKRST_RST_STATUS_INTERCONNECT_BIT 1
+#define CLKRST_RST_STATUS_MEM_DIFT_BIT     2
+#define CLKRST_RST_STATUS_CRYPTO_BIT       3
+#define CLKRST_RST_STATUS_PERIPH_BIT       4
+#define CLKRST_RST_STATUS_CPU_BIT          5
 
 // APB GPIO Registers (0x10600000)
 #define GPIO_PADDIR REG32(APB_GPIO_BASE + 0x00)

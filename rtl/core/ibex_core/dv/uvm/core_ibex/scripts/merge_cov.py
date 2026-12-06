@@ -82,7 +82,7 @@ def merge_cov_xlm(md: RegressionMetadata, cov_dbs: Set[pathlib.Path]) -> int:
                                           "-exec", str(xcelium_scripts/"cov_report.tcl"),
                                           "-logfile", str(md.dir_cov/'report.log')])]
 
-
+    cov_dbs = sorted(cov_dbs, key=lambda d: 'fcov' in str(d))
     # The merge TCL code uses a glob to find all available scopes and previous
     # runs. In order to actually get the databases we need to go up once so
     # that the "*" finds the directory we've seen.

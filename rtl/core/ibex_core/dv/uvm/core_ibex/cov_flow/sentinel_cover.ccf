@@ -1,0 +1,63 @@
+// Based on lowRISC/OpenTitan cover.ccf + common.ccf (Apache-2.0)
+// Flattened for SentinelSOC; DUT_TOP replaced with ibex_core.
+
+// ---- common.ccf (inlined) ----
+set_expr_coverable_operators -all -event_or
+set_expr_coverable_statements -procassign -event_control -misc
+set_libcell_scoring
+set_assign_scoring
+set_branch_scoring
+set_statement_scoring
+set_toggle_scoring -sv_enum enable_mda -sv_struct_with_enum -sv_modport -sv_mda 16 -sv_mda_of_struct -sv_generate -sv_packed_union
+
+// Toggle on ports only. Remove this line for internal-net toggle.
+set_toggle_portsonly
+
+// set_fsm_arc_scoring   // disabled upstream (#12544)
+
+set_toggle_includex
+set_expr_scoring -vlog_short_circuit
+
+// ---- cover.ccf ----
+// enable coverage on dut and below
+select_coverage -befts -module ibex_core...
+
+// Black-box pre-verified IPs
+deselect_coverage -betfs -module pins_if
+deselect_coverage -betfs -module clk_rst_if
+deselect_coverage -betfs -module prim_alert_sender...
+deselect_coverage -betfs -module prim_alert_receiver...
+deselect_coverage -betfs -module prim_count...
+deselect_coverage -betfs -module prim_esc_sender...
+deselect_coverage -betfs -module prim_esc_receiver...
+deselect_coverage -betfs -module prim_onehot_check...
+deselect_coverage -betfs -module prim_prince...
+deselect_coverage -betfs -module prim_lfsr...
+deselect_coverage -betfs -module prim_secded_inv_64_57_dec...
+deselect_coverage -betfs -module prim_secded_inv_39_32_dec...
+deselect_coverage -betfs -module prim_secded_inv_64_57_enc...
+deselect_coverage -betfs -module prim_secded_inv_39_32_enc...
+
+// Black-box DV CDC module
+deselect_coverage -betfs -module prim_cdc_rand_delay
+
+// Assertion coverage only
+deselect_coverage -betf -module *csr_assert_fpv...
+select_coverage -assert -module *csr_assert_fpv
+deselect_coverage -betf -module *tlul_assert...
+select_coverage -assert -module *tlul_assert
+
+// Toggle: DUT ports + black-boxed IP ports
+deselect_coverage -toggle -module ibex_core...
+select_coverage -toggle -module ibex_core
+
+select_coverage -toggle -module prim_alert_sender
+select_coverage -toggle -module prim_alert_receiver
+select_coverage -toggle -module prim_count
+select_coverage -toggle -module prim_esc_sender
+select_coverage -toggle -module prim_esc_receiver
+select_coverage -toggle -module prim_onehot_check
+select_coverage -toggle -module prim_prince
+select_coverage -toggle -module prim_lfsr
+select_coverage -toggle -module prim_secded_inv_64_57_dec
+select_coverage -toggle -module prim_secded_inv_39_32_dec

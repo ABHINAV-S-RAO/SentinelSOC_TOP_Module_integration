@@ -36,10 +36,13 @@
 //   high until system reset; the SoC ORs it into the ISRAM write lock, so the
 //   image cannot change once a verification has begun.
 //
-// Crypto clock: CRYPTO_CLK_DIV-divided, same source, built with a clock gate
-// (one clk_i pulse every CRYPTO_CLK_DIV cycles) -> synchronous, no CDC. The
-// bridge presents each engine CSR access only in the cycle before a crypto
-// clock edge (ce=1), so single-cycle strobes are never missed.
+// Crypto clock: generated and gated by soc_clk_rst_ctrl (clk_crypto_i, one
+// clk_i pulse every CRYPTO_CLK_DIV cycles) -> synchronous, no CDC. The
+// bridge presents each engine CSR access only in a cycle where crypto_ce_i=1
+// (the cycle before a crypto clock edge), so single-cycle strobes are never
+// missed. When the controller gates the clock off (after boot_done) crypto_ce_i
+// stays 0 and the feeder simply stalls; the VERIFY registers (clk_i) stay
+// readable.
 // The engine is one-shot per reset (it only reads OTP until its first
 // verify_done): a second start without a system reset (ndmreset) reports
 // STATUS.error.
@@ -52,12 +55,15 @@
 //   0x00C ENTRY         (R)  entry address = ISRAM_BASE + 0x44
 // =============================================================================
 module soc_secure_boot #(
-  parameter int unsigned CRYPTO_CLK_DIV = 2,              // >= 1
   parameter logic [31:0] ISRAM_BASE     = 32'h0001_0000,
   parameter int unsigned ISRAM_WORDS    = 1024            // 4 KB
 ) (
   input  logic        clk_i,
   input  logic        rst_ni,           // system reset (incl. ndmreset)
+
+  // Crypto clock domain, owned by soc_clk_rst_ctrl
+  input  logic        clk_crypto_i,
+  input  logic        crypto_ce_i,      // 1 = a clk_crypto_i edge follows this cycle
 
   // VERIFY registers (OBI subordinate)
   input  logic        req_i,
@@ -105,29 +111,12 @@ module soc_secure_boot #(
   endfunction
 
   // ---------------------------------------------------------------------------
-  // Divided crypto clock (clock gate, synchronous to clk_i)
+  // Crypto clock (from soc_clk_rst_ctrl, synchronous to clk_i)
   // ---------------------------------------------------------------------------
   logic ce;
   logic clk_crypto;
-
-  if (CRYPTO_CLK_DIV <= 1) begin : g_no_div
-    assign ce = 1'b1;
-  end else begin : g_div
-    logic [$clog2(CRYPTO_CLK_DIV)-1:0] div_q;
-    always_ff @(posedge clk_i or negedge rst_ni) begin
-      if (!rst_ni)                         div_q <= '0;
-      else if (div_q == CRYPTO_CLK_DIV-1)  div_q <= '0;
-      else                                 div_q <= div_q + 1'b1;
-    end
-    assign ce = (div_q == CRYPTO_CLK_DIV-1);
-  end
-
-  prim_clock_gating u_crypto_cg (
-    .clk_i     ( clk_i      ),
-    .en_i      ( ce         ),
-    .test_en_i ( 1'b0       ),
-    .clk_o     ( clk_crypto )
-  );
+  assign ce         = crypto_ce_i;
+  assign clk_crypto = clk_crypto_i;
 
   // ---------------------------------------------------------------------------
   // Crypto engine + OTP public key

@@ -25,7 +25,7 @@ It has three security features:
 | Recovery | `soc_recovery`: `boot_mode` strap or boot watchdog → core halts in debug, ready for a JTAG load |
 | Memory | 4 KB BootROM, 8 KB ISRAM (instructions), 4 KB DSRAM (data), DIFT tag RAM |
 | Interrupts | PLIC (UART, SPI, QSPI, GPIO, timer, DIFT sources) + CLINT (mtime/mtimecmp, msip); DIFT violation → NMI |
-| Peripherals (APB) | QSPI flash controller, SPI master, UART, timer, GPIO |
+| Peripherals (APB) | QSPI flash controller, SPI master, UART, timer, GPIO, clock & reset controller (`soc_clk_rst_ctrl`) |
 | Interconnect | OBI crossbar/demux → OBI-to-APB bridge; unmapped accesses get a bus error |
 
 **Top module:** [`rtl/soc/final_soc_top.sv`](rtl/soc/final_soc_top.sv)
@@ -41,7 +41,7 @@ It has three security features:
 | `0x0005_0000` | Secure-boot VERIFY registers |
 | `0x0200_0000` | CLINT |
 | `0x0C00_0000` | PLIC |
-| `0x1050_0000` | QSPI · `0x1050_1000` Timer · `0x1050_2000` SPI · `0x1050_3000` UART |
+| `0x1050_0000` | QSPI · `0x1050_1000` Timer · `0x1050_2000` SPI · `0x1050_3000` UART · `0x1050_4000` Clock & Reset |
 | `0x1060_0000` | GPIO |
 | `0x1A11_0000` | Debug module |
 
@@ -69,7 +69,7 @@ Power-on reset
 
 ```
 rtl/
-  soc/            final_soc_top, address decode, BootROM, SRAMs, control regs, secure boot, recovery
+  soc/            final_soc_top, address decode, BootROM, SRAMs, control regs, secure boot, recovery, clk/rst ctrl
   core/           Ibex core with DIFT (ibex_core/, dift/)
   crypto/         SHA-512 and Ed25519 engines, OTP
   riscv-dbg/      JTAG debug module (PULP)
@@ -85,6 +85,7 @@ verif/
   debugger/       JTAG + secure-boot and JTAG + DIFT testbenches
   vip_verif/      UVM environment (no-core mode) with UART/SPI/JTAG VIPs
   dift_verif/     DIFT unit tests
+  clk_rst/        clock & reset controller unit testbench
   secure_boot/    secure-boot block testbench
   vip/            UART and JTAG AVIP submodules
 synth/            synthesis scripts
@@ -119,6 +120,7 @@ The sign-off simulator is **Cadence Xcelium**. Run every command from the repo r
 | JTAG + DIFT | `xrun -f verif/debugger/files_dift_dbg.f` | Debugger vs. DIFT policy and tags (126 checks) |
 | DIFT core unit | `xrun -f verif/dift_verif/files_dift.f` | Tag propagation and checks (97 checks) |
 | DIFT bus wrapper | `xrun -f verif/dift_verif/files_dift_obi.f` | Tag RAM and bus-side checks |
+| Clock & reset unit | `verif/clk_rst/run_xrun.sh` | Clock gating, crypto divider, boot lock, APB errors, ICG glitch checks |
 
 **UVM / VIP tests (no-core mode).** Run these from `verif/vip_verif/`:
 
@@ -142,11 +144,13 @@ make test_timer
 - DIFT end to end;
 - memory map decode;
 - interrupt paths;
-- UART, SPI and JTAG VIP tests.
+- UART, SPI and JTAG VIP tests;
+- clock & reset controller (`soc_clk_rst_ctrl`: clock gating, crypto divider, post-boot crypto lock, 5-stage staggered reset).
 
 **Still open before sign-off:**
 
-- reset synchronizer and pad ring;
+- pad ring (reset synchronizer & staggered sequencer implemented in `soc_clk_rst_ctrl`);
+- SoC-level firmware tests for `soc_clk_rst_ctrl` (QSPI gate bus fault, post-boot crypto lock);
 - clock source (PLL);
 - debug-port lock for production parts;
 - flash programming over JTAG;
@@ -157,6 +161,7 @@ make test_timer
 ## Documentation
 
 - [Modes and security model](docs/SOC_MODES_AND_SECURITY.md)
+- [Clock & reset controller](docs/CLK_RST_CTRL.md)
 - [Debug + secure boot integration](docs/debug_secure_boot_integration.md)
 - [User mode and DIFT changes](docs/USER_MODE_AND_DIFT_CHANGES.md)
 - [DIFT final changes](docs/DIFT_FINAL_CHANGES.md)

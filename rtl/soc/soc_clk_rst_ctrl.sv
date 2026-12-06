@@ -1,20 +1,41 @@
 // SentinelSoC Clock & Reset Controller (CCU + Reset Sequencer)
 // APB Base: 0x1050_4000 (4 KB window)
 //   0x000: CLK_EN     (RW) [0]=clk_crypto_en, [1]=clk_qspi_en (reset = 2'b11)
+//                      [0] reads the EFFECTIVE crypto enable (0 once locked off)
 //   0x004: RST_STATUS (RO) [0]=last_rst_was_ndm, [5:1]=stage reset states
+//
+// Bring-up phases:
+//   Phase 1 (STAGGERED_RST = 0): clock gating only. The reset outputs simply
+//     follow sys_rst_ni (the SoC's existing rst_ni & ~ndmreset) and the CLK_EN
+//     register / crypto divider are reset by sys_rst_ni, so reset behaviour of
+//     the SoC is unchanged.
+//   Phase 2 (STAGGERED_RST = 1): the staggered reset sequencer drives the
+//     reset outputs and the register/divider resets.
+//
+// Crypto clock: pulse-style divide (one clk_i pulse every CRYPTO_CLK_DIV
+// cycles, any N >= 1) through an ICG -> fully synchronous to clk_i, no CDC.
+// crypto_ce_o is the same enable that feeds the ICG: a consumer that talks to
+// the crypto domain may present an access only in a cycle where crypto_ce_o=1;
+// the engine then sees a clock edge at the very next clk_i edge.
+//
+// LOCK_CRYPTO_ON_BOOT = 1: once boot_done_i is set the crypto clock is forced
+// OFF and software cannot re-enable it (verified firmware must not run the
+// verifier again). POR / ndmreset clear boot_done and re-enable the clock.
 
 // Module Accountability: Vibhu
-// Currently needs to be verified and rechecked
+// Verified on Xcelium (unit TB + full-chip / secure-boot / DIFT / VIP regressions)
 
 module soc_clk_rst_ctrl #(
-  parameter int unsigned CRYPTO_CLK_DIV      = 1,    // 1 = 100 MHz, 2 = 50 MHz (even divisors)
+  parameter int unsigned CRYPTO_CLK_DIV      = 1,    // clk_crypto = clk_i / N (pulse-gated, N >= 1)
   parameter int unsigned WAIT_OSC_CYCLES     = 4,    // Override to ~5000 for silicon
   parameter int unsigned RST_STAGE_DELAY     = 4,    // Cycles between reset stages
-  parameter bit          LOCK_CRYPTO_ON_BOOT = 1'b0  // 0 = Option B, 1 = Option A
+  parameter bit          LOCK_CRYPTO_ON_BOOT = 1'b1, // 1 = crypto clock forced off after boot_done
+  parameter bit          STAGGERED_RST       = 1'b0  // 0 = phase 1 (clock gating only), 1 = phase 2
 ) (
   // Root Inputs
   input  logic        clk_i,
   input  logic        rst_ni,
+  input  logic        sys_rst_ni,     // SoC system reset (rst_ni & ~ndmreset); used when STAGGERED_RST=0
   input  logic        ndmreset_i,
   input  logic        boot_done_i,
   input  logic        test_en_i,
@@ -33,6 +54,9 @@ module soc_clk_rst_ctrl #(
   output logic        clk_sys_o,
   output logic        clk_qspi_o,
   output logic        clk_crypto_o,
+  output logic        crypto_ce_o,       // crypto clock-edge-next-cycle enable (see header)
+  output logic        clk_qspi_en_o,     // effective QSPI enable (APB guard in the SoC top)
+  output logic        clk_crypto_en_o,   // effective crypto enable
 
   // Reset Outputs (Active-Low, Async Assert, Sync Deassert)
   output logic        por_rst_no,
@@ -170,11 +194,16 @@ module soc_clk_rst_ctrl #(
   end
 
   // DFT scan bypass on all reset outputs
-  assign rst_interconnect_no = test_en_i ? rst_ni : rst_interconnect_q;
-  assign rst_mem_dift_no     = test_en_i ? rst_ni : rst_mem_dift_q;
-  assign rst_crypto_no       = test_en_i ? rst_ni : rst_crypto_q;
-  assign rst_periph_no       = test_en_i ? rst_ni : rst_periph_q;
-  assign rst_cpu_no          = test_en_i ? rst_ni : rst_cpu_q;
+  assign rst_interconnect_no = test_en_i ? rst_ni : (STAGGERED_RST ? rst_interconnect_q : sys_rst_ni);
+  assign rst_mem_dift_no     = test_en_i ? rst_ni : (STAGGERED_RST ? rst_mem_dift_q     : sys_rst_ni);
+  assign rst_crypto_no       = test_en_i ? rst_ni : (STAGGERED_RST ? rst_crypto_q       : sys_rst_ni);
+  assign rst_periph_no       = test_en_i ? rst_ni : (STAGGERED_RST ? rst_periph_q       : sys_rst_ni);
+  assign rst_cpu_no          = test_en_i ? rst_ni : (STAGGERED_RST ? rst_cpu_q          : sys_rst_ni);
+
+  // Reset used by the CLK_EN register and the crypto divider
+  logic rst_clkreg_n, rst_clkdiv_n;
+  assign rst_clkreg_n = test_en_i ? rst_ni : (STAGGERED_RST ? rst_interconnect_q : sys_rst_ni);
+  assign rst_clkdiv_n = test_en_i ? rst_ni : (STAGGERED_RST ? por_rst_no         : sys_rst_ni);
 
   // ---------------------------------------------------------------------------
   // 3. APB Slave Registers (0x1050_4000)
@@ -188,13 +217,19 @@ module soc_clk_rst_ctrl #(
 
   assign apb_wr_fire = psel_i && penable_i && pwrite_i;
 
-  // Reset on rst_interconnect_no so both POR and ndmreset re-enable all clocks
-  always_ff @(posedge clk_i or negedge rst_interconnect_no) begin
-    if (!rst_interconnect_no) begin
+  // Crypto clock is forced off after boot_done when locked
+  logic crypto_locked_off;
+  assign crypto_locked_off = LOCK_CRYPTO_ON_BOOT && boot_done_i;
+  assign clk_crypto_en_o   = clk_crypto_en_q & ~crypto_locked_off;
+  assign clk_qspi_en_o     = clk_qspi_en_q;
+
+  // Both POR and ndmreset re-enable all clocks
+  always_ff @(posedge clk_i or negedge rst_clkreg_n) begin
+    if (!rst_clkreg_n) begin
       clk_crypto_en_q <= 1'b1;
       clk_qspi_en_q   <= 1'b1;
     end else if (apb_wr_fire && (paddr_i == REG_CLK_EN)) begin
-      if (!(LOCK_CRYPTO_ON_BOOT && boot_done_i)) begin
+      if (!crypto_locked_off) begin
         clk_crypto_en_q <= pwdata_i[0];
       end
       clk_qspi_en_q <= pwdata_i[1];
@@ -211,7 +246,7 @@ module soc_clk_rst_ctrl #(
     if (psel_i) begin
       case (paddr_i)
         REG_CLK_EN: begin
-          prdata_o = {30'h0, clk_qspi_en_q, clk_crypto_en_q};
+          prdata_o = {30'h0, clk_qspi_en_q, clk_crypto_en_o};
         end
 
         REG_RST_STATUS: begin
@@ -247,37 +282,29 @@ module soc_clk_rst_ctrl #(
     .clk_o     ( clk_qspi_o    )
   );
 
-  // Crypto Clock Divider (if CRYPTO_CLK_DIV > 1) + Clock Gate
-  logic clk_crypto_src;
+  // Crypto clock: pulse divider (one clk_i pulse every CRYPTO_CLK_DIV cycles)
+  // gated by the effective enable. Synchronous to clk_i (no generated clock).
+  logic ce_div;
 
   if (CRYPTO_CLK_DIV <= 1) begin : g_crypto_div1
-    assign clk_crypto_src = clk_i;
+    assign ce_div = 1'b1;
   end else begin : g_crypto_divn
-    localparam int unsigned HALF_DIV = CRYPTO_CLK_DIV / 2;
-    logic [$clog2(HALF_DIV > 1 ? HALF_DIV : 2)-1:0] div_cnt_q;
-    logic div_clk_q;
-
-    always_ff @(posedge clk_i or negedge por_rst_no) begin
-      if (!por_rst_no) begin
-        div_cnt_q <= '0;
-        div_clk_q <= 1'b0;
-      end else if (div_cnt_q == HALF_DIV - 1) begin
-        div_cnt_q <= '0;
-        div_clk_q <= ~div_clk_q;
-      end else begin
-        div_cnt_q <= div_cnt_q + 1'b1;
-      end
+    logic [$clog2(CRYPTO_CLK_DIV)-1:0] div_cnt_q;
+    always_ff @(posedge clk_i or negedge rst_clkdiv_n) begin
+      if (!rst_clkdiv_n)                        div_cnt_q <= '0;
+      else if (div_cnt_q == CRYPTO_CLK_DIV - 1) div_cnt_q <= '0;
+      else                                      div_cnt_q <= div_cnt_q + 1'b1;
     end
-
-    // Bypass divider in DFT scan mode
-    assign clk_crypto_src = test_en_i ? clk_i : div_clk_q;
+    assign ce_div = (div_cnt_q == CRYPTO_CLK_DIV - 1);
   end
 
+  assign crypto_ce_o = ce_div & clk_crypto_en_o;
+
   soc_clk_gate u_icg_crypto (
-    .clk_i     ( clk_crypto_src  ),
-    .en_i      ( clk_crypto_en_q ),
-    .test_en_i ( test_en_i       ),
-    .clk_o     ( clk_crypto_o    )
+    .clk_i     ( clk_i        ),
+    .en_i      ( crypto_ce_o  ),
+    .test_en_i ( test_en_i    ),
+    .clk_o     ( clk_crypto_o )
   );
 
 endmodule

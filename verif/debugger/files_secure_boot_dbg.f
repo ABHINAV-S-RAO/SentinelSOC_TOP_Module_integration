@@ -86,7 +86,6 @@ rtl/crypto/ed/master_fsm.sv
 rtl/crypto/ed/top_ed25519.sv
 rtl/crypto/otp.sv
 rtl/crypto/top_most.sv
-rtl/crypto/ed25519/sha_ed25519_obi_wrapper.sv
 
 // SoC memories
 rtl/soc/soc_bootrom.sv
@@ -109,6 +108,8 @@ rtl/riscv-dbg/src/dmi_intf.sv
 rtl/soc/soc_addr_decode.sv
 rtl/soc/soc_ctrl_regs.sv
 rtl/soc/soc_buffer.sv
+rtl/soc/soc_clk_gate.sv
+rtl/soc/soc_clk_rst_ctrl.sv
 rtl/soc/soc_secure_boot.sv
 rtl/soc/soc_recovery.sv
 rtl/soc/final_soc_top.sv

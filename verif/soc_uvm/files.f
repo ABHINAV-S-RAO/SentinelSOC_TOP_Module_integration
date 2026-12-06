@@ -10,9 +10,9 @@
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/dv/sv/dv_utils
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim/rtl
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim_generic/rtl
-+incdir+.bender/git/checkouts/common_cells-229df333cc9dff23/include
-+incdir+.bender/git/checkouts/apb-1b178314edfb6925/include
-+incdir+.bender/git/checkouts/obi-75858655e8b256db/include
++incdir+rtl/vendor/common_cells/include
++incdir+rtl/vendor/apb/include
++incdir+rtl/vendor/obi/include
 
 +incdir+verif/soc_uvm
 +incdir+verif/soc_uvm/interface
@@ -24,9 +24,9 @@
 // Vendor & Core RTL Dependencies
 // =============================================================================
 -f verif/bender_files.f
-.bender/git/checkouts/obi-75858655e8b256db/src/obi_intf.sv
-.bender/git/checkouts/obi-75858655e8b256db/src/obi_demux.sv
-.bender/git/checkouts/obi-75858655e8b256db/src/obi_mux.sv
+rtl/vendor/obi/src/obi_intf.sv
+rtl/vendor/obi/src/obi_demux.sv
+rtl/vendor/obi/src/obi_mux.sv
 // LowRISC primitive packages (MUST be compiled first)
 rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim_generic/rtl/prim_ram_1p_pkg.sv
 rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim/rtl/prim_secded_pkg.sv

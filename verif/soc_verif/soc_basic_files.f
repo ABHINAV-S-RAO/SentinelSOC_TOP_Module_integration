@@ -7,125 +7,125 @@
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/dv/sv/dv_utils
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim/rtl
 +incdir+rtl/core/ibex_core/vendor/lowrisc_ip/ip/prim_generic/rtl
-+incdir+.bender/git/checkouts/common_cells-229df333cc9dff23/include
-+incdir+.bender/git/checkouts/apb-1b178314edfb6925/include
-+incdir+.bender/git/checkouts/obi-75858655e8b256db/include
++incdir+rtl/vendor/common_cells/include
++incdir+rtl/vendor/apb/include
++incdir+rtl/vendor/obi/include
 +incdir+rtl/obi_wrapper
 +incdir+rtl/peripheral/apb_uart
 
-.bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/rtl/tc_sram.sv
-.bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/rtl/tc_sram_impl.sv
-.bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/rtl/tc_clk.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/cluster_pwr_cells.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/generic_memory.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/generic_rom.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/pad_functional.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/pulp_buffer.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/pulp_pwr_cells.sv
-.bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/tc_pwr.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/pulp_clock_gating_async.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/cluster_clk_cells.sv
-// .bender/git/checkouts/tech_cells_generic-c280dda8b91b4f97/src/deprecated/pulp_clk_cells.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/binary_to_gray.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cb_filter_pkg.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cc_onehot.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_reset_ctrlr_pkg.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cf_math_pkg.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/clk_int_div.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/credit_counter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/delta_counter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/ecc_pkg.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/edge_propagator_tx.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/exp_backoff.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/fifo_v3.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/gray_to_binary.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/heaviside.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/isochronous_4phase_handshake.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/isochronous_spill_register.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/lfsr.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/lfsr_16bit.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/lfsr_8bit.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/lossy_valid_to_stream.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/mv_filter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/onehot_to_bin.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/plru_tree.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/passthrough_stream_fifo.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/popcount.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/ring_buffer.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/rr_arb_tree.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/rstgen_bypass.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/serial_deglitch.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/shift_reg.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/shift_reg_gated.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/spill_register_flushable.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_demux.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_filter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_fork.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_join_dynamic.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_mux.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_throttle.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/sub_per_hash.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/sync.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/sync_wedge.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/unread.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/read.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/addr_decode_dync.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/boxcar.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_2phase.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_4phase.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/clk_int_div_static.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/trip_counter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/addr_decode.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/addr_decode_napot.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/multiaddr_decode.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cb_filter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_fifo_2phase.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/counter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/ecc_decode.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/ecc_encode.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/edge_detect.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/lzc.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/max_counter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/rstgen.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/spill_register.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_delay.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_fifo.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_fork_dynamic.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_join.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_reset_ctrlr.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_fifo_gray.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/fall_through_register.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/id_queue.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_to_mem.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_arbiter_flushable.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_fifo_optimal_wrap.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_register.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_xbar.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_fifo_gray_clearable.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/cdc_2phase_clearable.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/mem_to_banks_detailed.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_arbiter.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/stream_omega_net.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/mem_to_banks.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/clock_divider_counter.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/clk_div.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/find_first_one.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/generic_LFSR_8bit.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/generic_fifo.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/prioarbiter.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/pulp_sync.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/pulp_sync_wedge.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/rrarbiter.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/clock_divider.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/fifo_v2.sv
-// .bender/git/checkouts/common_cells-229df333cc9dff23/src/deprecated/fifo_v1.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/edge_propagator_ack.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/edge_propagator.sv
-.bender/git/checkouts/common_cells-229df333cc9dff23/src/edge_propagator_rx.sv
-.bender/git/checkouts/apb-1b178314edfb6925/src/apb_pkg.sv
-.bender/git/checkouts/obi-75858655e8b256db/src/obi_pkg.sv
-.bender/git/checkouts/obi-75858655e8b256db/src/obi_rready_converter.sv
-.bender/git/checkouts/obi-75858655e8b256db/src/apb_to_obi.sv
+rtl/vendor/tech_cells_generic/src/rtl/tc_sram.sv
+rtl/vendor/tech_cells_generic/src/rtl/tc_sram_impl.sv
+rtl/vendor/tech_cells_generic/src/rtl/tc_clk.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/cluster_pwr_cells.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/generic_memory.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/generic_rom.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/pad_functional.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/pulp_buffer.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/pulp_pwr_cells.sv
+rtl/vendor/tech_cells_generic/src/tc_pwr.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/pulp_clock_gating_async.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/cluster_clk_cells.sv
+// rtl/vendor/tech_cells_generic/src/deprecated/pulp_clk_cells.sv
+rtl/vendor/common_cells/src/binary_to_gray.sv
+rtl/vendor/common_cells/src/cb_filter_pkg.sv
+rtl/vendor/common_cells/src/cc_onehot.sv
+rtl/vendor/common_cells/src/cdc_reset_ctrlr_pkg.sv
+rtl/vendor/common_cells/src/cf_math_pkg.sv
+rtl/vendor/common_cells/src/clk_int_div.sv
+rtl/vendor/common_cells/src/credit_counter.sv
+rtl/vendor/common_cells/src/delta_counter.sv
+rtl/vendor/common_cells/src/ecc_pkg.sv
+rtl/vendor/common_cells/src/edge_propagator_tx.sv
+rtl/vendor/common_cells/src/exp_backoff.sv
+rtl/vendor/common_cells/src/fifo_v3.sv
+rtl/vendor/common_cells/src/gray_to_binary.sv
+rtl/vendor/common_cells/src/heaviside.sv
+rtl/vendor/common_cells/src/isochronous_4phase_handshake.sv
+rtl/vendor/common_cells/src/isochronous_spill_register.sv
+rtl/vendor/common_cells/src/lfsr.sv
+rtl/vendor/common_cells/src/lfsr_16bit.sv
+rtl/vendor/common_cells/src/lfsr_8bit.sv
+rtl/vendor/common_cells/src/lossy_valid_to_stream.sv
+rtl/vendor/common_cells/src/mv_filter.sv
+rtl/vendor/common_cells/src/onehot_to_bin.sv
+rtl/vendor/common_cells/src/plru_tree.sv
+rtl/vendor/common_cells/src/passthrough_stream_fifo.sv
+rtl/vendor/common_cells/src/popcount.sv
+rtl/vendor/common_cells/src/ring_buffer.sv
+rtl/vendor/common_cells/src/rr_arb_tree.sv
+rtl/vendor/common_cells/src/rstgen_bypass.sv
+rtl/vendor/common_cells/src/serial_deglitch.sv
+rtl/vendor/common_cells/src/shift_reg.sv
+rtl/vendor/common_cells/src/shift_reg_gated.sv
+rtl/vendor/common_cells/src/spill_register_flushable.sv
+rtl/vendor/common_cells/src/stream_demux.sv
+rtl/vendor/common_cells/src/stream_filter.sv
+rtl/vendor/common_cells/src/stream_fork.sv
+rtl/vendor/common_cells/src/stream_join_dynamic.sv
+rtl/vendor/common_cells/src/stream_mux.sv
+rtl/vendor/common_cells/src/stream_throttle.sv
+rtl/vendor/common_cells/src/sub_per_hash.sv
+rtl/vendor/common_cells/src/sync.sv
+rtl/vendor/common_cells/src/sync_wedge.sv
+rtl/vendor/common_cells/src/unread.sv
+rtl/vendor/common_cells/src/read.sv
+rtl/vendor/common_cells/src/addr_decode_dync.sv
+rtl/vendor/common_cells/src/boxcar.sv
+rtl/vendor/common_cells/src/cdc_2phase.sv
+rtl/vendor/common_cells/src/cdc_4phase.sv
+rtl/vendor/common_cells/src/clk_int_div_static.sv
+rtl/vendor/common_cells/src/trip_counter.sv
+rtl/vendor/common_cells/src/addr_decode.sv
+rtl/vendor/common_cells/src/addr_decode_napot.sv
+rtl/vendor/common_cells/src/multiaddr_decode.sv
+rtl/vendor/common_cells/src/cb_filter.sv
+rtl/vendor/common_cells/src/cdc_fifo_2phase.sv
+rtl/vendor/common_cells/src/counter.sv
+rtl/vendor/common_cells/src/ecc_decode.sv
+rtl/vendor/common_cells/src/ecc_encode.sv
+rtl/vendor/common_cells/src/edge_detect.sv
+rtl/vendor/common_cells/src/lzc.sv
+rtl/vendor/common_cells/src/max_counter.sv
+rtl/vendor/common_cells/src/rstgen.sv
+rtl/vendor/common_cells/src/spill_register.sv
+rtl/vendor/common_cells/src/stream_delay.sv
+rtl/vendor/common_cells/src/stream_fifo.sv
+rtl/vendor/common_cells/src/stream_fork_dynamic.sv
+rtl/vendor/common_cells/src/stream_join.sv
+rtl/vendor/common_cells/src/cdc_reset_ctrlr.sv
+rtl/vendor/common_cells/src/cdc_fifo_gray.sv
+rtl/vendor/common_cells/src/fall_through_register.sv
+rtl/vendor/common_cells/src/id_queue.sv
+rtl/vendor/common_cells/src/stream_to_mem.sv
+rtl/vendor/common_cells/src/stream_arbiter_flushable.sv
+rtl/vendor/common_cells/src/stream_fifo_optimal_wrap.sv
+rtl/vendor/common_cells/src/stream_register.sv
+rtl/vendor/common_cells/src/stream_xbar.sv
+rtl/vendor/common_cells/src/cdc_fifo_gray_clearable.sv
+rtl/vendor/common_cells/src/cdc_2phase_clearable.sv
+rtl/vendor/common_cells/src/mem_to_banks_detailed.sv
+rtl/vendor/common_cells/src/stream_arbiter.sv
+rtl/vendor/common_cells/src/stream_omega_net.sv
+rtl/vendor/common_cells/src/mem_to_banks.sv
+// rtl/vendor/common_cells/src/deprecated/clock_divider_counter.sv
+// rtl/vendor/common_cells/src/deprecated/clk_div.sv
+// rtl/vendor/common_cells/src/deprecated/find_first_one.sv
+// rtl/vendor/common_cells/src/deprecated/generic_LFSR_8bit.sv
+// rtl/vendor/common_cells/src/deprecated/generic_fifo.sv
+// rtl/vendor/common_cells/src/deprecated/prioarbiter.sv
+// rtl/vendor/common_cells/src/deprecated/pulp_sync.sv
+// rtl/vendor/common_cells/src/deprecated/pulp_sync_wedge.sv
+// rtl/vendor/common_cells/src/deprecated/rrarbiter.sv
+// rtl/vendor/common_cells/src/deprecated/clock_divider.sv
+// rtl/vendor/common_cells/src/deprecated/fifo_v2.sv
+// rtl/vendor/common_cells/src/deprecated/fifo_v1.sv
+rtl/vendor/common_cells/src/edge_propagator_ack.sv
+rtl/vendor/common_cells/src/edge_propagator.sv
+rtl/vendor/common_cells/src/edge_propagator_rx.sv
+rtl/vendor/apb/src/apb_pkg.sv
+rtl/vendor/obi/src/obi_pkg.sv
+rtl/vendor/obi/src/obi_rready_converter.sv
+rtl/vendor/obi/src/apb_to_obi.sv
 rtl/obi_wrapper/obi_to_apb.sv
 
 // 1. Local Bender Files (All base dependencies, corrected to relative paths)

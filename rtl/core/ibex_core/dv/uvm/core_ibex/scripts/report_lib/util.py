@@ -221,9 +221,10 @@ def create_cov_summary_dict(metadata: RegressionMetadata) -> Dict[str, int]:
 
     cov_summary_dict = {}
 
-    if 'ibex_top' in cov_report_dict:
+    dut = 'ibex_core' if 'ibex_core' in cov_report_dict else 'ibex_top'
+    if dut in cov_report_dict:
         for metric_name in IBEX_COVERAGE_METRICS:
-            add_cov_to_summary(metric_name, cov_report_dict['ibex_top'],
+            add_cov_to_summary(metric_name, cov_report_dict[dut],
                     cov_summary_dict)
 
     cov_summary_dict['covergroup'] = calc_cg_average(cg_report_dict)

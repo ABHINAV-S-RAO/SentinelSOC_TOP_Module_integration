@@ -5,3 +5,4 @@
 +define+TRACE_EXECUTION
 +define+RVFI
 +define+UVM
++define+DIFT

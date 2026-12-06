@@ -50,7 +50,7 @@ SIGNATURE_ADDR      := 8ffffffc
 IBEX_CONFIG         := opentitan
 
 # Path to DUT used for coverage reports
-DUT_COV_RTL_PATH    := "ibex_top"
+DUT_COV_RTL_PATH    := "ibex_core"
 
 export EXTRA_COSIM_CFLAGS ?=
 

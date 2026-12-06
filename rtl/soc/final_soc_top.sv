@@ -128,6 +128,11 @@ module final_soc_top #(
  
   // Control Signals from Control Registers
   logic        boot_done;
+
+  // Clocks / enables from soc_clk_rst_ctrl (clock-gating phase)
+  logic        clk_crypto_w, crypto_ce_w;
+  logic        clk_qspi_w, clk_qspi_en_w, clk_crypto_en_w;
+  logic        clk_sys_w;
   logic        isram_lock;
  
   // Address Decoder Subordinate Channels
@@ -448,12 +453,13 @@ module final_soc_top #(
 
   if (SECURE_BOOT) begin : g_secure_boot
     soc_secure_boot #(
-      .CRYPTO_CLK_DIV ( CRYPTO_CLK_DIV ),
       .ISRAM_BASE     ( 32'h0001_0000  ),   // must match soc_addr_decode ISRAM_BASE
       .ISRAM_WORDS    ( ISRAM_SIZE_WORDS )  // must match ISRAM_MASK
     ) u_secure_boot (
       .clk_i         ( clk_i           ),
       .rst_ni        ( sys_rst_n       ),
+      .clk_crypto_i  ( clk_crypto_w    ),
+      .crypto_ce_i   ( crypto_ce_w     ),
       .req_i         ( sha_req         ),
       .we_i          ( sha_we          ),
       .be_i          ( sha_be          ),
@@ -821,14 +827,23 @@ module final_soc_top #(
   localparam logic [31:0] APB_SPI_BASE   = 32'h1050_2000;
   localparam logic [31:0] APB_UART_BASE  = 32'h1050_3000;
   localparam logic [31:0] APB_GPIO_BASE  = 32'h1060_0000;
+  localparam logic [31:0] APB_CLKRST_BASE = 32'h1050_4000;
 
-  logic psel_qspi, psel_timer, psel_spi2, psel_uart, psel_gpio;
-  assign psel_qspi  = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_QSPI_BASE[31:12]);
+  logic psel_qspi, psel_timer, psel_spi2, psel_uart, psel_gpio, psel_clkrst;
+  logic psel_qspi_raw;
+  // QSPI window. While clk_qspi is gated the block must not see the access
+  // (its registers would silently drop writes / return stale reads): the
+  // access is intercepted and answered with PSLVERR (see response mux).
+  assign psel_qspi_raw = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_QSPI_BASE[31:12]);
+  assign psel_qspi     = psel_qspi_raw && clk_qspi_en_w;
+  assign psel_clkrst   = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_CLKRST_BASE[31:12]);
   assign psel_timer = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_TIMER_BASE[31:12]);
   assign psel_spi2  = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_SPI_BASE[31:12]);
   assign psel_uart  = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_UART_BASE[31:12]);
   assign psel_gpio  = apb_req_struct.psel && (apb_req_struct.paddr[31:12] == APB_GPIO_BASE[31:12]);
 
+  logic [31:0] clkrst_prdata;
+  logic        clkrst_pready, clkrst_pslverr;
   logic [31:0] uart_prdata,  qspi_prdata,  spi2_prdata,  timer_prdata,  gpio_prdata;
   logic        uart_pready,  qspi_pready,  spi2_pready,  timer_pready,  gpio_pready;
   logic        uart_pslverr, qspi_pslverr, spi2_pslverr, timer_pslverr, gpio_pslverr;
@@ -838,6 +853,8 @@ module final_soc_top #(
     apb_rsp_struct.pready  = 1'b1;
     apb_rsp_struct.pslverr = 1'b1;                  // unmapped APB address
     unique case (1'b1)
+      psel_clkrst: begin apb_rsp_struct.prdata = clkrst_prdata; apb_rsp_struct.pready = clkrst_pready; apb_rsp_struct.pslverr = clkrst_pslverr; end
+      psel_qspi_raw & ~clk_qspi_en_w: begin apb_rsp_struct.prdata = 32'h0; apb_rsp_struct.pready = 1'b1; apb_rsp_struct.pslverr = 1'b1; end
       psel_uart:  begin apb_rsp_struct.prdata = uart_prdata;  apb_rsp_struct.pready = uart_pready;  apb_rsp_struct.pslverr = uart_pslverr;  end
       psel_qspi:  begin apb_rsp_struct.prdata = qspi_prdata;  apb_rsp_struct.pready = qspi_pready;  apb_rsp_struct.pslverr = qspi_pslverr;  end
       psel_spi2:  begin apb_rsp_struct.prdata = spi2_prdata;  apb_rsp_struct.pready = spi2_pready;  apb_rsp_struct.pslverr = spi2_pslverr;  end
@@ -851,6 +868,43 @@ module final_soc_top #(
     // ACCESS, so rvalid never comes and the core stalls. Gate with PENABLE.
     apb_rsp_struct.pready &= apb_req_struct.penable;
   end
+
+  // ---------------------------------------------------------------------------
+  // Clock & reset controller (APB 0x1050_4000). PHASE 1: clock gating only --
+  // reset outputs are unused, resets stay on sys_rst_n.
+  // ---------------------------------------------------------------------------
+  soc_clk_rst_ctrl #(
+    .CRYPTO_CLK_DIV      ( CRYPTO_CLK_DIV ),
+    .LOCK_CRYPTO_ON_BOOT ( 1'b1           ),
+    .STAGGERED_RST       ( 1'b0           )
+  ) u_clk_rst_ctrl (
+    .clk_i               ( clk_i          ),
+    .rst_ni              ( rst_ni         ),
+    .sys_rst_ni          ( sys_rst_n      ),
+    .ndmreset_i          ( ndmreset       ),
+    .boot_done_i         ( boot_done      ),
+    .test_en_i           ( 1'b0           ),
+    .paddr_i             ( apb_req_struct.paddr[11:0] ),
+    .pwdata_i            ( apb_req_struct.pwdata      ),
+    .pwrite_i            ( apb_req_struct.pwrite      ),
+    .psel_i              ( psel_clkrst                ),
+    .penable_i           ( apb_req_struct.penable     ),
+    .prdata_o            ( clkrst_prdata  ),
+    .pready_o            ( clkrst_pready  ),
+    .pslverr_o           ( clkrst_pslverr ),
+    .clk_sys_o           ( clk_sys_w      ),
+    .clk_qspi_o          ( clk_qspi_w     ),
+    .clk_crypto_o        ( clk_crypto_w   ),
+    .crypto_ce_o         ( crypto_ce_w    ),
+    .clk_qspi_en_o       ( clk_qspi_en_w  ),
+    .clk_crypto_en_o     ( clk_crypto_en_w),
+    .por_rst_no          (),
+    .rst_interconnect_no (),
+    .rst_mem_dift_no     (),
+    .rst_crypto_no       (),
+    .rst_periph_no       (),
+    .rst_cpu_no          ()
+  );
 
   // UART (16550-style). apb_uart_sv decodes its register index from
   // PADDR[2:0] (byte-spaced), but Ibex only issues word-aligned addresses,
@@ -876,10 +930,10 @@ module final_soc_top #(
 
   // QSPI flash controller
   logic [1:0] qspi_events;
-  assign irq_qspi = qspi_events[0];
+  assign irq_qspi = qspi_events[0] & clk_qspi_en_w;
 
   apb_spi_master u_apb_qspi (
-    .HCLK     ( clk_i ),
+    .HCLK     ( clk_qspi_w ),
     .HRESETn  ( sys_rst_n ),
     .PADDR    ( apb_req_struct.paddr[11:0] ),
     .PWDATA   ( apb_req_struct.pwdata ),

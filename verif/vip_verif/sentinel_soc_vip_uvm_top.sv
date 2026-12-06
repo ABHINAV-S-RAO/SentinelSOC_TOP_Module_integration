@@ -109,8 +109,12 @@ module sentinel_soc_vip_uvm_top;
     .Trst  (u_jtag_if.Trst)
   );
 
-  // CPU agent
-  obi_if u_obi_if(clk_i, rst_ni);
+  // CPU agent: wait for the SoC's CPU reset domain (rst_cpu_n) so no-core
+  // transactions don't fire while the staggered reset sequencer is still
+  // releasing interconnect / peripherals.
+  logic cpu_rst_n;
+  assign cpu_rst_n = u_dut.rst_cpu_n;
+  obi_if u_obi_if(clk_i, cpu_rst_n);
 
   // GPIO VIP
   gpio_if u_gpio_if(clk_i, rst_ni);

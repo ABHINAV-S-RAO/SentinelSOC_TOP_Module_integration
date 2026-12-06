@@ -129,10 +129,16 @@ module final_soc_top #(
   // Control Signals from Control Registers
   logic        boot_done;
 
-  // Clocks / enables from soc_clk_rst_ctrl (clock-gating phase)
+  // Clocks / enables / staggered resets from soc_clk_rst_ctrl (Phase 2)
   logic        clk_crypto_w, crypto_ce_w;
   logic        clk_qspi_w, clk_qspi_en_w, clk_crypto_en_w;
   logic        clk_sys_w;
+  logic        por_rst_n;
+  logic        rst_interconnect_n;
+  logic        rst_mem_dift_n;
+  logic        rst_crypto_n;
+  logic        rst_periph_n;
+  logic        rst_cpu_n;
   logic        isram_lock;
  
   // Address Decoder Subordinate Channels
@@ -216,7 +222,7 @@ module final_soc_top #(
     .SecureIbex       ( 1'b0 )
   ) u_ibex_top (
     .clk_i                ( clk_i ),
-    .rst_ni               ( sys_rst_n ),
+    .rst_ni               ( rst_cpu_n ),
     .test_en_i            ( 1'b0 ),
     .ram_cfg_icache_tag_i ( '0 ),
     .ram_cfg_icache_data_i( '0 ),
@@ -295,7 +301,7 @@ module final_soc_top #(
  
   dift_obi_ctrl u_dift_obi_ctrl (
     .clk_i              ( clk_i ),
-    .rst_ni             ( sys_rst_n ),
+    .rst_ni             ( rst_mem_dift_n ),
  
     .core_data_req_i    ( core_data_req ),
     .core_data_addr_i   ( core_data_addr ),
@@ -401,8 +407,8 @@ module final_soc_top #(
                          (({tag_addr, 2'b00} & PERIPH_MASK) == PERIPH_BASE) &&
                          (({tag_addr, 2'b00} & DBG_MASK_TAG) != DBG_BASE_ADDR);
 
-  always_ff @(posedge clk_i or negedge sys_rst_n) begin
-    if (!sys_rst_n) begin
+  always_ff @(posedge clk_i or negedge rst_mem_dift_n) begin
+    if (!rst_mem_dift_n) begin
       tag_rd_addr_q     <= '0;
       tag_rd_in_dsram_q <= 1'b0;
       tag_rd_dbgdata_q  <= 1'b0;
@@ -421,8 +427,8 @@ module final_soc_top #(
   // Plain `always` (not always_ff) so verification can backdoor-inject taint
   // into tag_mem (verif/debugger/dift_dbg_tb.sv); always_ff forbids any
   // other writer. Synthesizes identically.
-  always @(posedge clk_i or negedge rst_ni) begin
-    if (!rst_ni) begin
+  always @(posedge clk_i or negedge por_rst_n) begin
+    if (!por_rst_n) begin
       for (int i = 0; i < DSRAM_SIZE_WORDS; i++) tag_mem[i] <= 1'b0;
     end else if (tag_req && tag_we && tag_in_dsram) begin
       tag_mem[tag_addr[TAG_AW-1:0]] <= tag_wdata | core_debug_mode;
@@ -457,7 +463,7 @@ module final_soc_top #(
       .ISRAM_WORDS    ( ISRAM_SIZE_WORDS )  // must match ISRAM_MASK
     ) u_secure_boot (
       .clk_i         ( clk_i           ),
-      .rst_ni        ( sys_rst_n       ),
+      .rst_ni        ( rst_crypto_n    ),
       .clk_crypto_i  ( clk_crypto_w    ),
       .crypto_ce_i   ( crypto_ce_w     ),
       .req_i         ( sha_req         ),
@@ -511,7 +517,7 @@ module final_soc_top #(
     .BOOTROM_XGATE       ( SECURE_BOOT )
   ) u_soc_addr_decode (
     .clk_i               ( clk_i ),
-    .rst_ni              ( sys_rst_n ),
+    .rst_ni              ( rst_interconnect_n ),
  
     // Access-control signals
     .boot_done_i         ( boot_done ),
@@ -663,8 +669,8 @@ module final_soc_top #(
     .BOOT_WDT_CYCLES ( BOOT_WDT_CYCLES )
   ) u_soc_recovery (
     .clk_i             ( clk_i             ),
-    .por_rst_ni        ( rst_ni            ),
-    .sys_rst_ni        ( sys_rst_n         ),
+    .por_rst_ni        ( por_rst_n         ),
+    .sys_rst_ni        ( rst_cpu_n         ),
     .boot_mode_i       ( boot_mode_i       ),
     .boot_done_i       ( boot_done         ),
     .core_debug_mode_i ( core_debug_mode   ),
@@ -684,7 +690,7 @@ module final_soc_top #(
     .SbaEnable     ( 1'b0          )    // execution-based debug only, no SBA
   ) u_dm_obi_top (
     .clk_i              ( clk_i          ),
-    .rst_ni             ( rst_ni         ),   // raw POR reset, NOT sys_rst_n
+    .rst_ni             ( por_rst_n      ),   // cold POR only, NOT ndmreset
     .testmode_i         ( 1'b0           ),
     .ndmreset_o         ( ndmreset       ),
     .dmactive_o         ( dmactive       ),
@@ -732,7 +738,7 @@ module final_soc_top #(
     .IdcodeValue ( 32'h0000_0DB3 )   // placeholder -- swap for a project-specific IDCODE if you have one
   ) u_dmi_jtag (
     .clk_i             ( clk_i         ),
-    .rst_ni            ( rst_ni        ),   // raw POR reset, NOT sys_rst_n
+    .rst_ni            ( por_rst_n     ),   // cold POR only, NOT ndmreset
     .testmode_i        ( 1'b0          ),
     .dmi_rst_no        ( dmi_rst_n     ),
     .dmi_req_o         ( dmi_req       ),
@@ -756,7 +762,7 @@ module final_soc_top #(
     .HW_BOOT_DONE        ( SECURE_BOOT )
   ) u_soc_ctrl_regs (
     .clk_i               ( clk_i ),
-    .rst_ni              ( sys_rst_n ),
+    .rst_ni              ( rst_interconnect_n ),
     .req_i               ( ctrl_req ),
     .we_i                ( ctrl_we ),
     .be_i                ( ctrl_be ),
@@ -810,7 +816,7 @@ module final_soc_top #(
     .apb_rsp_t  ( apb_resp_t )
   ) u_obi_to_apb (
     .clk_i      ( clk_i ),
-    .rst_ni     ( sys_rst_n ),
+    .rst_ni     ( rst_interconnect_n ),
     .obi_req_i  ( apb_obi_req ),
     .obi_rsp_o  ( apb_obi_rsp ),
     .apb_req_o  ( apb_req_struct ),
@@ -870,13 +876,13 @@ module final_soc_top #(
   end
 
   // ---------------------------------------------------------------------------
-  // Clock & reset controller (APB 0x1050_4000). PHASE 1: clock gating only --
-  // reset outputs are unused, resets stay on sys_rst_n.
+  // Clock & reset controller (APB 0x1050_4000). PHASE 2: clock gating +
+  // staggered 5-stage reset sequencer active.
   // ---------------------------------------------------------------------------
   soc_clk_rst_ctrl #(
     .CRYPTO_CLK_DIV      ( CRYPTO_CLK_DIV ),
     .LOCK_CRYPTO_ON_BOOT ( 1'b1           ),
-    .STAGGERED_RST       ( 1'b0           )
+    .STAGGERED_RST       ( 1'b1           )
   ) u_clk_rst_ctrl (
     .clk_i               ( clk_i          ),
     .rst_ni              ( rst_ni         ),
@@ -898,12 +904,12 @@ module final_soc_top #(
     .crypto_ce_o         ( crypto_ce_w    ),
     .clk_qspi_en_o       ( clk_qspi_en_w  ),
     .clk_crypto_en_o     ( clk_crypto_en_w),
-    .por_rst_no          (),
-    .rst_interconnect_no (),
-    .rst_mem_dift_no     (),
-    .rst_crypto_no       (),
-    .rst_periph_no       (),
-    .rst_cpu_no          ()
+    .por_rst_no          ( por_rst_n          ),
+    .rst_interconnect_no ( rst_interconnect_n ),
+    .rst_mem_dift_no     ( rst_mem_dift_n     ),
+    .rst_crypto_no       ( rst_crypto_n       ),
+    .rst_periph_no       ( rst_periph_n       ),
+    .rst_cpu_no          ( rst_cpu_n          )
   );
 
   // UART (16550-style). apb_uart_sv decodes its register index from
@@ -914,7 +920,7 @@ module final_soc_top #(
     .APB_ADDR_WIDTH ( 12 )
   ) u_apb_uart (
     .CLK            ( clk_i ),
-    .RSTN           ( sys_rst_n ),
+    .RSTN           ( rst_periph_n ),
     .PADDR          ( {2'b00, apb_req_struct.paddr[11:2]} ),
     .PWDATA         ( apb_req_struct.pwdata ),
     .PWRITE         ( apb_req_struct.pwrite ),
@@ -934,7 +940,7 @@ module final_soc_top #(
 
   apb_spi_master u_apb_qspi (
     .HCLK     ( clk_qspi_w ),
-    .HRESETn  ( sys_rst_n ),
+    .HRESETn  ( rst_periph_n ),
     .PADDR    ( apb_req_struct.paddr[11:0] ),
     .PWDATA   ( apb_req_struct.pwdata ),
     .PWRITE   ( apb_req_struct.pwrite ),
@@ -967,7 +973,7 @@ module final_soc_top #(
 
   apb_spi_master u_apb_spi (
     .HCLK     ( clk_i ),
-    .HRESETn  ( sys_rst_n ),
+    .HRESETn  ( rst_periph_n ),
     .PADDR    ( apb_req_struct.paddr[11:0] ),
     .PWDATA   ( apb_req_struct.pwdata ),
     .PWRITE   ( apb_req_struct.pwrite ),
@@ -1002,7 +1008,7 @@ module final_soc_top #(
     .TIMER_CNT      ( 2  )
   ) u_apb_timer (
     .HCLK     ( clk_i ),
-    .HRESETn  ( sys_rst_n ),
+    .HRESETn  ( rst_periph_n ),
     .PADDR    ( apb_req_struct.paddr[11:0] ),
     .PWDATA   ( apb_req_struct.pwdata ),
     .PWRITE   ( apb_req_struct.pwrite ),
@@ -1021,7 +1027,7 @@ module final_soc_top #(
       .PAD_NUM        ( 32 )
     ) u_apb_gpio (
       .HCLK            ( clk_i ),
-      .HRESETn         ( sys_rst_n ),
+      .HRESETn         ( rst_periph_n ),
       .dft_cg_enable_i ( 1'b0 ),
       .PADDR           ( apb_req_struct.paddr[11:0] ),
       .PWDATA          ( apb_req_struct.pwdata ),
@@ -1079,8 +1085,8 @@ module final_soc_top #(
   assign plic_reg_req.wdata = plic_wdata;
   assign plic_reg_req.wstrb = plic_be;
 
-  always_ff @(posedge clk_i or negedge sys_rst_n) begin
-    if (!sys_rst_n) begin
+  always_ff @(posedge clk_i or negedge rst_periph_n) begin
+    if (!rst_periph_n) begin
       plic_rvalid <= 1'b0;
       plic_rdata  <= '0;
       plic_err    <= 1'b0;
@@ -1104,7 +1110,7 @@ module final_soc_top #(
     .reg_rsp_t ( plic_reg_rsp_t )
   ) u_plic (
     .clk_i         ( clk_i        ),
-    .rst_ni        ( sys_rst_n    ),
+    .rst_ni        ( rst_periph_n ),
     .req_i         ( plic_reg_req ),
     .resp_o        ( plic_reg_rsp ),
     .le_i          ( 12'h0        ),   // all level-triggered
@@ -1118,7 +1124,7 @@ module final_soc_top #(
   // ---------------------------------------------------------------------------
   clint_obi u_clint (
     .clk_i    ( clk_i        ),
-    .rst_ni   ( sys_rst_n    ),
+    .rst_ni   ( rst_periph_n ),
     .req_i    ( clint_req    ),
     .gnt_o    ( clint_gnt    ),
     .rvalid_o ( clint_rvalid ),

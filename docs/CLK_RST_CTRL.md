@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 1 implemented** (clock gating + crypto divider + APB registers + QSPI bus-error guard). Phase 2 (staggered reset sequencer) is built in behind `STAGGERED_RST = 1'b0` and parked for the next bring-up step. |
+| Status | **Phase 1 + Phase 2 implemented** (clock gating + crypto divider + APB registers + QSPI bus-error guard + 5-stage staggered reset sequencer wired in `final_soc_top`). |
 | RTL | [`rtl/soc/soc_clk_rst_ctrl.sv`](../rtl/soc/soc_clk_rst_ctrl.sv), [`rtl/soc/soc_clk_gate.sv`](../rtl/soc/soc_clk_gate.sv) |
 | Integrated in | [`rtl/soc/final_soc_top.sv`](../rtl/soc/final_soc_top.sv) (APB `0x1050_4000`), [`rtl/soc/soc_secure_boot.sv`](../rtl/soc/soc_secure_boot.sv) |
 | Unit test | [`verif/clk_rst/tb_clk_rst_ctrl.sv`](../verif/clk_rst/tb_clk_rst_ctrl.sv) (`verif/clk_rst/run_xrun.sh`) |
@@ -21,8 +21,8 @@ To keep integration risk low, bring-up is split into two phases controlled by th
 
 | Phase | `STAGGERED_RST` | Behaviour |
 |---|---|---|
-| **Phase 1 (current)** | `1'b0` | **Clock gating only.** All five reset outputs pass through `sys_rst_ni` (`rst_ni & ~ndmreset`), and the internal `CLK_EN` register and crypto divider reset on `sys_rst_ni`. Existing SoC reset semantics are completely unchanged. |
-| **Phase 2 (planned)** | `1'b1` | **Staggered reset sequencer enabled.** The FSM drives the five domain resets in order, spaced by `RST_STAGE_DELAY` cycles. |
+| **Phase 1** | `1'b0` | **Clock gating only.** All five reset outputs pass through `sys_rst_ni` (`rst_ni & ~ndmreset`), and the internal `CLK_EN` register and crypto divider reset on `sys_rst_ni`. |
+| **Phase 2 (current)** | `1'b1` | **Staggered reset sequencer enabled.** The FSM drives all five domain resets in order, spaced by `RST_STAGE_DELAY` cycles, and `por_rst_no` drives cold-POR-only blocks. |
 
 ---
 
@@ -193,8 +193,17 @@ The FSM runs on `clk_i` and resets asynchronously on `por_rst_no`:
         ST_RUN               (stays here until POR or ndmreset_i)
 ```
 
-- **Phase 1 (`STAGGERED_RST = 0`, active today):** The FSM still runs internally (so `last_rst_was_ndm_q` tracks POR vs `ndmreset`), while all five `rst_*_no` outputs mirror `sys_rst_ni` (`rst_ni & ~ndmreset`) and are left unconnected in `final_soc_top`.
-- **Phase 2 (`STAGGERED_RST = 1`, planned):** Wire each `rst_*_no` to its SoC domain, connect `dm_top.ndmreset_ack_i` appropriately, and verify recovery / halt-on-reset timing and memory retention (DSRAM, ISRAM, `soc_recovery` flag) across the ~25-cycle staggered release.
+- **Phase 1 (`STAGGERED_RST = 0`):** Legacy/bypass mode where all five `rst_*_no` outputs mirror `sys_rst_ni`.
+- **Phase 2 (`STAGGERED_RST = 1`, active in `final_soc_top.sv`):** Each SoC domain is wired to its dedicated reset output:
+
+| Reset Domain | Signal | Blocks in `final_soc_top.sv` |
+|---|---|---|
+| **Cold POR only** | `por_rst_no` | `u_dm_obi_top`, `u_dmi_jtag`, `u_soc_recovery.por_rst_ni`, DSRAM shadow `tag_mem` (survives `ndmreset`) |
+| **Stage 1: Interconnect** | `rst_interconnect_no` | `u_soc_addr_decode`, `u_obi_to_apb`, `u_soc_ctrl_regs`, internal `CLK_EN` register |
+| **Stage 2: Mem / DIFT** | `rst_mem_dift_no` | `u_dift_obi_ctrl`, DIFT tag pipeline registers |
+| **Stage 3: Crypto** | `rst_crypto_no` | `u_secure_boot` (SHA-512, Ed25519, OTP, VERIFY registers) |
+| **Stage 4: Peripherals** | `rst_periph_no` | `u_apb_uart`, `u_apb_qspi`, `u_apb_spi`, `u_apb_timer`, `u_apb_gpio`, `u_plic` (+ response flops), `u_clint` |
+| **Stage 5: CPU** | `rst_cpu_no` | `u_ibex_top`, `u_soc_recovery.sys_rst_ni` (watchdog & halt-arm release with CPU) |
 
 ---
 

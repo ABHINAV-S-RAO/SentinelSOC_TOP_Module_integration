@@ -138,6 +138,10 @@ module tb_unit #(
 
   task automatic count_window(input int cycles, output int q, output int c, output int s);
     int q0, c0_, s0_;
+    // Start the window on a clk_i falling edge: if the caller left us exactly
+    // at a posedge, the gated clocks (one delta behind clk_i) would otherwise
+    // be counted after the snapshot -> N+1 edges.
+    @(negedge clk);
     q0 = qspi_edges; c0_ = cry_edges; s0_ = sys_edges;
     repeat (cycles) @(posedge clk);
     #1;
@@ -258,12 +262,15 @@ module tb_unit #(
       test_en   = ~test_en;
       boot_done = $urandom_range(0, 1);
     end
+    @(negedge clk);
     test_en = 0; boot_done = 0;
     apb_wr(12'h000, 32'h3, err);
     repeat (6) @(posedge clk);
     ce_check_en = 1;
     count_window(10*DIV, q, c, s);
-    check(c == 10 && q == 10*DIV, "recovered after random toggling");
+    check(c == 10 && q == 10*DIV,
+          $sformatf("recovered after random toggling: crypto edges %0d (exp 10), qspi edges %0d (exp %0d)",
+                    c, q, 10*DIV));
 
     repeat (5) @(posedge clk);
     done = 1;

@@ -36,7 +36,7 @@ endif
 # Old targets keep their original options
 XRUN_OPTS = -uvm -access +rw +define+NO_CORE -top sentinel_soc_vip_uvm_top -timescale 1ns/1ps -coverage functional -covoverwrite
 
-.PHONY: all clean test fw images regress regress_cov test_regs test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
+.PHONY: all clean test fw images regress regress_cov test_regs test_bytes test_reg test_uart test_spi test_qspi test_gpio test_jtag test_timer test_memmap test_irq
 
 all: test_reg
 
@@ -112,6 +112,10 @@ test_irq:
 # Register test + register field coverage (checklist 6.2 / 6.3)
 test_regs:
 	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_reg_test
+
+# Byte / halfword accesses (checklist 6.6)
+test_bytes:
+	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_bytes_test
 
 # -----------------------------------------------------------------------------
 # Cleanup

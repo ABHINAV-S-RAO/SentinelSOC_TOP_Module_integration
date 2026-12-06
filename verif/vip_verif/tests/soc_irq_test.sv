@@ -9,7 +9,8 @@
 // Ibex (irq_external from the PLIC, irq_timer / irq_software from the CLINT).
 //
 // PLIC sources in final_soc_top: 1 UART, 2 SPI #2, 3 QSPI, 4 GPIO, 5 timer,
-// 8 DIFT (core violation -- needs a running core, so not testable here).
+// 8 DIFT (core violation; no core here, so the test pulses the line for one
+// clock -- the real core-generated violation is checked in dift_dbg).
 //
 // Per PLIC source:
 //   trigger the peripheral with the source DISABLED -> pending bit set,
@@ -49,7 +50,10 @@ class soc_irq_seq extends uvm_sequence #(obi_seq_item);
   localparam logic [31:0] TIMER     = 32'h1050_1000;
   localparam logic [31:0] GPIO      = 32'h1060_0000;
 
-  localparam int ID_UART = 1, ID_SPI2 = 2, ID_QSPI = 3, ID_GPIO = 4, ID_TIMER = 5;
+  localparam int ID_UART = 1, ID_SPI2 = 2, ID_QSPI = 3, ID_GPIO = 4, ID_TIMER = 5, ID_DIFT = 8;
+  // DIFT violation line into the PLIC (and the core's NMI). No core here, so
+  // the test pulses it for one clock, like a real violation does.
+  localparam string DIFT_NET = "sentinel_soc_vip_uvm_top.u_dut.irq_dift";
 
   function new(string name = "soc_irq_seq");
     super.new(name);
@@ -98,6 +102,7 @@ class soc_irq_seq extends uvm_sequence #(obi_seq_item);
       ID_QSPI:  return "QSPI";
       ID_GPIO:  return "GPIO";
       ID_TIMER: return "Timer";
+      ID_DIFT:  return "DIFT";
       default:  return $sformatf("source %0d", id);
     endcase
   endfunction
@@ -130,6 +135,13 @@ class soc_irq_seq extends uvm_sequence #(obi_seq_item);
       ID_TIMER: begin
         wr(TIMER + 32'h08, 32'd20);        // timer 0 CMP = 20 (also clears VALUE)
         wr(TIMER + 32'h04, 32'h1);         // CTRL: enable, no prescaler
+      end
+      ID_DIFT: begin
+        @(posedge vif_irq.clk_i);
+        if (!uvm_hdl_force(DIFT_NET, 1'b1))
+          `uvm_fatal("IRQ", {"cannot force ", DIFT_NET})
+        @(posedge vif_irq.clk_i);          // one-clock pulse
+        void'(uvm_hdl_release(DIFT_NET));
       end
       default: ;
     endcase
@@ -250,7 +262,8 @@ class soc_irq_seq extends uvm_sequence #(obi_seq_item);
     plic_source(ID_QSPI);
     plic_source(ID_GPIO);
     plic_source(ID_TIMER);
-    plic_source(ID_UART);      // last: if its interrupt cannot be cleared, the others are already done
+    plic_source(ID_DIFT);      // line pulsed by the test (no core); real violations: dift_dbg
+    plic_source(ID_UART);     // last: if its interrupt cannot be cleared, the others are already done
 
     // ---- priority (sources whose interrupt is a one-shot pulse)
     plic_priority(ID_SPI2, 1, ID_GPIO, 3, ID_GPIO, "higher priority wins (GPIO 3 vs SPI #2 1)");
@@ -277,7 +290,6 @@ class soc_irq_seq extends uvm_sequence #(obi_seq_item);
     cycles(5);
     check(vif_irq.irq_msoft === 1'b0, "CLINT: msip = 0 clears it");
 
-    `uvm_info("IRQ", "NOTE: PLIC source 8 (DIFT violation) needs a running core; covered by the full-SoC/debugger TBs, not here", UVM_LOW)
   endtask
 endclass
 

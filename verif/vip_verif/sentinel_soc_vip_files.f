@@ -122,6 +122,8 @@ rtl/soc/soc_clk_rst_ctrl.sv
 rtl/soc/soc_secure_boot.sv
 rtl/soc/soc_recovery.sv
 rtl/soc/final_soc_top.sv
+// 6.15 SoC functional coverage, bound into final_soc_top (simulation only)
+verif/cov/soc_func_cov.sv
 
 // External memory models (BootROM / ISRAM / DSRAM macros)
 verif/debugger/bootrom_model.sv

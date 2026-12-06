@@ -2,7 +2,7 @@
 // Replace body with 22nm PDK ICG standard cell during synthesis.
 
 // Module Accountability: Vibhu
-// Currently needs to be verified and rechecked
+// Verified on Xcelium via tb_clk_rst_ctrl and full-chip regressions
 
 module soc_clk_gate (
   input  logic clk_i,

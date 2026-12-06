@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 1 + Phase 2 implemented** (clock gating + crypto divider + APB registers + QSPI bus-error guard + 5-stage staggered reset sequencer wired in `final_soc_top`). |
+| Status | **Implemented and verified on Xcelium** (Phase 1 clock gating + crypto divider + QSPI bus-error guard, and Phase 2 5-stage staggered reset sequencer wired in `final_soc_top`). SoC-level firmware tests and coverage closure are pending (see Section 8). |
 | RTL | [`rtl/soc/soc_clk_rst_ctrl.sv`](../rtl/soc/soc_clk_rst_ctrl.sv), [`rtl/soc/soc_clk_gate.sv`](../rtl/soc/soc_clk_gate.sv) |
 | Integrated in | [`rtl/soc/final_soc_top.sv`](../rtl/soc/final_soc_top.sv) (APB `0x1050_4000`), [`rtl/soc/soc_secure_boot.sv`](../rtl/soc/soc_secure_boot.sv) |
 | Unit test | [`verif/clk_rst/tb_clk_rst_ctrl.sv`](../verif/clk_rst/tb_clk_rst_ctrl.sv) (`verif/clk_rst/run_xrun.sh`) |
@@ -217,7 +217,7 @@ Run from the repository root on a machine with Cadence Xcelium:
 verif/clk_rst/run_xrun.sh
 ```
 
-`tb_clk_rst_ctrl.sv` instantiates five DUT configurations (`DIV = 1, 2, 3, 4` with `LOCK = 1`, plus `DIV = 2` with `LOCK = 0`) and checks:
+`tb_clk_rst_ctrl.sv` instantiates five Phase-1 configurations (`DIV = 1, 2, 3, 4` with `LOCK = 1`, plus `DIV = 2` with `LOCK = 0`) and three Phase-2 staggered-reset configurations (`WAIT/STAGE = 4/4, 1/1, 8/3`), with functional covergroups and checks for:
 
 - Reset values of `CLK_EN` (`0x3`) and `RST_STATUS` (`0x3E` after POR).
 - QSPI gating via APB (edge count drops to 0, `clk_qspi_en_o` follows, resumes cleanly).
@@ -235,6 +235,14 @@ After the unit test passes, run the existing `final_soc_top` regressions to veri
 - `xrun -f verif/soc/files_full_soc.f` (plus `+TAMPER` and `+BIGIMAGE`)
 - `xrun -f verif/debugger/files_secure_boot_dbg.f`
 - `xrun -f verif/debugger/files_dift_dbg.f`
-- `cd verif/vip_verif && make test_qspi` (and `test_uart`, `test_spi`, `test_gpio`, `test_timer`, `test_irq`, `test_jtag`)
+- `cd verif/vip_verif && make test_memmap` (plus `test_qspi`, `test_uart`, `test_spi`, `test_gpio`, `test_timer`, `test_irq`, `test_jtag`)
 
-> **Note on `test_memmap`:** `verif/vip_verif/tests/soc_memmap_test.sv` currently tests `0x1050_4000` expecting an unmapped-address error. Once `soc_clk_rst_ctrl` is verified, update `soc_memmap_test.sv` to expect `0x1050_4000` to succeed and move the unmapped APB check to `0x1050_5000`.
+All unit and SoC regressions above pass on Xcelium.
+
+### Pending / Open Items
+
+- **SoC-level firmware tests (pending):** write a signed firmware test running on real Ibex to verify from software:
+  - `CLKRST_CLK_EN[0]` reads `0` and stays write-locked after hardware `boot_done`;
+  - `CLKRST_RST_STATUS` reports `0x3E` after POR (and bit 0 set after `ndmreset`);
+  - clearing `CLKRST_CLK_EN[1]` triggers a precise load/store access fault when accessing `0x1050_0000`, and re-enabling restores normal QSPI access.
+- **Coverage closure (deferred):** run `verif/clk_rst/cov_report.sh` and add IMC exclusions for structurally unreachable items (defensive `default:` branch, unused upper counter/data bits) before final sign-off.

@@ -23,7 +23,7 @@
 // verifier again). POR / ndmreset clear boot_done and re-enable the clock.
 
 // Module Accountability: Vibhu
-// Currently needs to be verified and rechecked
+// Verified on Xcelium (unit TB + full-chip / secure-boot / DIFT / VIP regressions)
 
 module soc_clk_rst_ctrl #(
   parameter int unsigned CRYPTO_CLK_DIV      = 1,    // clk_crypto = clk_i / N (pulse-gated, N >= 1)

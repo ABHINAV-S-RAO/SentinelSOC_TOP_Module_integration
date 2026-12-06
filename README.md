@@ -144,11 +144,13 @@ make test_timer
 - DIFT end to end;
 - memory map decode;
 - interrupt paths;
-- UART, SPI and JTAG VIP tests.
+- UART, SPI and JTAG VIP tests;
+- clock & reset controller (`soc_clk_rst_ctrl`: clock gating, crypto divider, post-boot crypto lock, 5-stage staggered reset).
 
 **Still open before sign-off:**
 
-- reset synchronizer and pad ring;
+- pad ring (reset synchronizer & staggered sequencer implemented in `soc_clk_rst_ctrl`);
+- SoC-level firmware tests for `soc_clk_rst_ctrl` (QSPI gate bus fault, post-boot crypto lock);
 - clock source (PLL);
 - debug-port lock for production parts;
 - flash programming over JTAG;

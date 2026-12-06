@@ -131,11 +131,15 @@ class soc_memmap_seq extends uvm_sequence #(obi_seq_item);
     access("Timer 0 CMP restore",           32'h1050_1008, 1, 32'h0, 0);
     access("SPI #2 (0x1050_2000)",          32'h1050_2000, 0, '0, 0);
     access("UART LSR (0x1050_3014)",        32'h1050_3014, 0, '0, 0);
+    access("CLK_RST CLK_EN (0x1050_4000)",  32'h1050_4000, 0, '0, 0, 1, 32'h3);
+    access("CLK_RST RST_STATUS",            32'h1050_4004, 0, '0, 0);
+    access("CLK_RST RST_STATUS (RO write)", 32'h1050_4004, 1, 32'h1, 1);
+    access("CLK_RST unmapped offset",       32'h1050_4008, 0, '0, 1);
     access("GPIO (0x1060_0000)",            32'h1060_0000, 0, '0, 0);
     access("APB, no peripheral 0x1000_0000",32'h1000_0000, 0, '0, 1);
-    access("APB, no peripheral 0x1050_4000",32'h1050_4000, 0, '0, 1);
+    access("APB, no peripheral 0x1050_5000",32'h1050_5000, 0, '0, 1);
     access("APB, past GPIO 0x1060_1000",    32'h1060_1000, 0, '0, 1);
-    access("APB, no peripheral (write)",    32'h1050_4000, 1, 32'h1, 1);
+    access("APB, no peripheral (write)",    32'h1050_5000, 1, 32'h1, 1);
 
     // ---------------------------------------------------------------- Debug module
     access("Debug module data0",            32'h1A11_0380, 0, '0, 0);

@@ -29,3 +29,9 @@ full_soc_big      tb      verif/soc/files_full_soc.f          +BIGIMAGE 6.11,6.1
 secure_boot_dbg   tb      verif/debugger/files_secure_boot_dbg.f -      6.10         abhinav
 dift_dbg          tb      verif/debugger/files_dift_dbg.f     -         6.17         abhinav
 dift_core         tb      verif/dift_verif/files_dift.f       -         6.17         abhinav
+mem_march         fw      g6_mem_march                        -         6.12         maanya
+periph_baremetal  core    soc_periph_fw_test                  -         6.12         maanya
+backpressure_rst  nocore  sentinel_soc_vip_backpressure_test  -         6.14         maanya
+obi_stall_rst     tb      verif/vip_verif/tests/files_backpressure_reset.f - 6.14    maanya
+rand_stress       nocore  sentinel_soc_vip_rand_stress_test   -         6.8          maanya
+traps             fw      g6_traps                            -         6.13         maanya

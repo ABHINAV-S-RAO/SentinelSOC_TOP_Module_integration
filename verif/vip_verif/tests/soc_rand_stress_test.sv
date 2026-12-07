@@ -286,7 +286,7 @@ class soc_rand_worker_seq extends uvm_sequence #(obi_seq_item);
     logic [31:0] err_pool[11] = '{
       32'h0000_1000, 32'h0001_2000, 32'h0002_1000, 32'h0003_1000,
       32'h0004_0000, 32'h0005_1000, 32'h0006_0000, 32'h0200_0008,
-      32'h0C00_0100, 32'h1050_4000, 32'hFFFF_FFFC
+      32'h0C00_0100, 32'h1050_5000, 32'hFFFF_FFFC
     };
 
     int unsigned last_ram_idx = 0;

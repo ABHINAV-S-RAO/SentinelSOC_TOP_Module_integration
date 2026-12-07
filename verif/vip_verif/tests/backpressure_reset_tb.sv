@@ -294,7 +294,8 @@ module backpressure_reset_tb;
     repeat (cycles) @(posedge clk_i);
     @(negedge clk_i);
     rst_ni = 1'b1;
-    repeat (4) @(posedge clk_i);
+    wait (u_dut.rst_cpu_n === 1'b1);
+    repeat (2) @(posedge clk_i);
   endtask
 
   // Single OBI transaction with gnt & rvalid wait-state tolerance
@@ -647,7 +648,8 @@ module backpressure_reset_tb;
 
     // Release ndmreset
     dmi_write(7'h10, 32'h0000_0001);
-    repeat (6) @(posedge clk_i);
+    wait (u_dut.rst_cpu_n === 1'b1);
+    repeat (2) @(posedge clk_i);
     check(u_dut.sys_rst_n === 1'b1, "Phase 4 sys_rst_n released after ndmreset=0");
 
     // Verify peripherals reset, bus works, and DSRAM contents survived ndmreset

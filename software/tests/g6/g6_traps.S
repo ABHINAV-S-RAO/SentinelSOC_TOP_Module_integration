@@ -11,7 +11,7 @@
 #        - Crossing DSRAM end boundary (0x0002_0FFE -> 0x0002_1000): verified
 #          Load/Store Access Fault (mcause=5/7, mtval=0x0002_1000).
 #   4. Load, Store, and Instruction Fetch Access Faults (mcause=5, 7, 1):
-#        - Unmapped 0x0006_0000, BUF 0x0004_0000, APB hole 0x1050_4000,
+#        - Unmapped 0x0006_0000, BUF 0x0004_0000, APB hole 0x1050_5000,
 #          post-boot BootROM read/write/exec denial, VERIFY priv denial.
 #   5. User-mode (U-mode) execution, U-mode ecall (mcause=8), U-mode illegal
 #      CSR access (mcause=2), clean trap-hook escalation back to M-mode.
@@ -288,11 +288,11 @@ ebreak_m_pc:
     li   a2, 27
     call check_eq
 
-    li   t2, 0x10504000                # unmapped APB PSLVERR load
+    li   t2, 0x10505000                # unmapped APB PSLVERR load
     lw   t3, 0(t2)
     li   t0, MB_BASE
     lw   a0, MB_LAST_MTVAL(t0)
-    li   a1, 0x10504000
+    li   a1, 0x10505000
     li   a2, 28
     call check_eq
 
@@ -316,11 +316,11 @@ ebreak_m_pc:
     li   a2, 30
     call check_eq
 
-    li   t2, 0x10504000                # unmapped APB PSLVERR store
+    li   t2, 0x10505000                # unmapped APB PSLVERR store
     sw   zero, 0(t2)
     li   t0, MB_BASE
     lw   a0, MB_LAST_MTVAL(t0)
-    li   a1, 0x10504000
+    li   a1, 0x10505000
     li   a2, 31
     call check_eq
 

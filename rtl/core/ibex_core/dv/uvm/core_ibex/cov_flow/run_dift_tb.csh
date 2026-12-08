@@ -1,5 +1,5 @@
 #!/bin/csh -f
-set REPO     = /home/ibexcore/project/SentinelSOC_TOP_Module_integration
+set REPO     = `git rev-parse --show-toplevel`
 setenv PRJ_DIR        $REPO/rtl/core/ibex_core
 setenv LOWRISC_IP_DIR $PRJ_DIR/vendor/lowrisc_ip
 

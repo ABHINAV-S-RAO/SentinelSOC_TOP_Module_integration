@@ -273,24 +273,26 @@ module ibex_core_tb;
     fail_count++;
   endtask
 
-  // Run for max_cycles, latching any dift_exception pulse, and the PC of the
-  // instruction in ID/EX at the first one (with WritebackStage=0 a load or
-  // store is still in ID/EX when its response arrives, so this is also the
-  // faulting load for the loaded-data checks).
+  // Run for max_cycles, latching any dift_exception pulse, and the PC/insn of
+  // the faulting instruction at the first one. With WritebackStage=1 a load
+  // moves to WB before its response arrives, so loaded-data exceptions
+  // (dut.lsu_tag_err) use the load captured when data_req && data_gnt fired.
   // (The instruction word is compared, not the PC: this TB's fetch model
   // returns the word one fetch late, so PCs are shifted by one instruction.)
-  logic [31:0] exc_pc, exc_insn;
+  logic [31:0] exc_pc, exc_insn, last_load_insn;
   task automatic run_program(input int max_cycles = 200);
     exception_seen = 1'b0;
     exc_pc         = 32'hFFFF_FFFF;
     exc_insn       = 32'hFFFF_FFFF;
+    last_load_insn = 32'hFFFF_FFFF;
     repeat (max_cycles) begin
       @(posedge clk);
       if (dift_exception && !exception_seen) begin
-        exc_pc   = dut.pc_id;
-        exc_insn = dut.instr_rdata_id;
+        exc_pc   = dut.lsu_tag_err ? dut.pc_wb      : dut.pc_id;
+        exc_insn = dut.lsu_tag_err ? last_load_insn : dut.instr_rdata_id;
       end
       if (dift_exception) exception_seen = 1'b1;
+      if (data_req && data_gnt && !data_we) last_load_insn = dut.instr_rdata_id;
     end
   endtask
 

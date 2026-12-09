@@ -94,6 +94,135 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     observed_tdo = tx.jtagTestVector;
   endtask
 
+  task automatic drive_jtag_raw(
+      input logic [4:0]  ir_op,
+      input logic [61:0] dr_vec,
+      input logic [83:0] tms_vec);
+    JtagPacketStruct pkt;
+    JtagConfigStruct cfg;
+
+    cfg.jtagTestVectorWidth   = testVectorWidth32Bit;
+    cfg.jtagInstructionWidth  = instructionWidth5Bit;
+    cfg.jtagInstructionOpcode = ir_op;
+    cfg.trstEnable            = 1'b1;
+
+    pkt.jtagRst         = 1'b1;
+    pkt.jtagInstruction = ir_op;
+    pkt.jtagTestVector  = dr_vec;
+    pkt.jtagTms         = tms_vec;
+
+    env.jtagControllerDeviceAgent.jtagControllerDeviceDriver.jtagControllerDeviceDriverBfm.DriveToBfm(pkt, cfg);
+  endtask
+
+  // Exact IR + DR scan ending in TestLogicReset (valid_cycles = 80, [83:80] = 4'bx)
+  task automatic drive_ir_dr(
+      input logic [4:0]  ir_op,
+      input logic [61:0] dr_vec,
+      input int          dr_len);
+    logic [83:0] tms_vec;
+    int idx;
+
+    tms_vec = {84{1'bx}};
+    // 0..4: sync to TestLogicReset; 5: RTI; 6: SelDR; 7: SelIR; 8: CapIR; 9: ShiftIR
+    tms_vec[9:0] = 10'b00_110_11111;
+    // 10..13: 4 more ShiftIR cycles; 14: Exit1IR; 15: UpdateIR; 16: SelDR; 17: CapDR; 18: ShiftDR
+    tms_vec[13:10] = 4'b0000;
+    tms_vec[18:14] = 5'b00111;
+    // 19..(18+dr_len-1): ShiftDR; (18+dr_len): Exit1DR; (19+dr_len): UpdateDR
+    for (int b = 0; b < dr_len - 1; b++)
+      tms_vec[19 + b] = 1'b0;
+    idx = 19 + (dr_len - 1);
+    tms_vec[idx]     = 1'b1; // Exit1DR
+    tms_vec[idx + 1] = 1'b1; // UpdateDR
+    // Dwell in RunTestIdle for CDC completion, then 5x TMS=1 back to TestLogicReset
+    for (int k = idx + 2; k < 75; k++)
+      tms_vec[k] = 1'b0;
+    tms_vec[79:75] = 5'b11111;
+
+    drive_jtag_raw(ir_op, dr_vec, tms_vec);
+  endtask
+
+  // Full 16-state TAP FSM tour (PauseDr/Exit2Dr/PauseIr/Exit2Ir & all arcs)
+  task automatic drive_tap_fsm_tour();
+    logic [83:0] tms_vec;
+
+    tms_vec = {84{1'bx}};
+    for (int k = 0; k < 80; k++) tms_vec[k] = 1'b1;
+    tms_vec[4:0]   = 5'b11111; // TLR (stays TLR)
+    tms_vec[5]     = 1'b0;     // -> RTI
+    tms_vec[6]     = 1'b0;     // RTI -> RTI
+    tms_vec[7]     = 1'b1;     // -> SelDR
+    tms_vec[8]     = 1'b0;     // -> CapDR
+    tms_vec[9]     = 1'b1;     // -> Exit1DR (CapDR->Exit1DR)
+    tms_vec[10]    = 1'b0;     // -> PauseDR
+    tms_vec[11]    = 1'b0;     // PauseDR -> PauseDR
+    tms_vec[12]    = 1'b1;     // -> Exit2DR
+    tms_vec[13]    = 1'b0;     // -> ShiftDR (Exit2DR->ShiftDR)
+    tms_vec[14]    = 1'b0;     // ShiftDR -> ShiftDR
+    tms_vec[15]    = 1'b1;     // -> Exit1DR
+    tms_vec[16]    = 1'b1;     // -> UpdateDR
+    tms_vec[17]    = 1'b1;     // -> SelDR (UpdateDR->SelDR)
+    tms_vec[18]    = 1'b0;     // -> CapDR
+    tms_vec[19]    = 1'b0;     // -> ShiftDR
+    tms_vec[20]    = 1'b1;     // -> Exit1DR
+    tms_vec[21]    = 1'b0;     // -> PauseDR
+    tms_vec[22]    = 1'b1;     // -> Exit2DR
+    tms_vec[23]    = 1'b1;     // -> UpdateDR (Exit2DR->UpdateDR)
+    tms_vec[24]    = 1'b0;     // -> RTI (UpdateDR->RTI)
+    tms_vec[29:25] = 5'b11111; // -> TLR
+    tms_vec[30]    = 1'b0;     // -> RTI
+    tms_vec[31]    = 1'b1;     // -> SelDR
+    tms_vec[32]    = 1'b1;     // -> SelIR
+    tms_vec[33]    = 1'b0;     // -> CapIR
+    tms_vec[34]    = 1'b1;     // -> Exit1IR (CapIR->Exit1IR)
+    tms_vec[35]    = 1'b0;     // -> PauseIR
+    tms_vec[36]    = 1'b0;     // PauseIR -> PauseIR
+    tms_vec[37]    = 1'b1;     // -> Exit2IR
+    tms_vec[38]    = 1'b0;     // -> ShiftIR (Exit2IR->ShiftIR, m=0)
+    tms_vec[39]    = 1'b0;     // ShiftIR -> ShiftIR (m=1)
+    tms_vec[40]    = 1'b1;     // -> Exit1IR (m=2)
+    tms_vec[41]    = 1'b1;     // -> UpdateIR
+    tms_vec[42]    = 1'b1;     // -> SelDR (UpdateIR->SelDR)
+    tms_vec[43]    = 1'b1;     // -> SelIR
+    tms_vec[44]    = 1'b0;     // -> CapIR
+    tms_vec[45]    = 1'b0;     // -> ShiftIR
+    tms_vec[46]    = 1'b1;     // -> Exit1IR (m=3)
+    tms_vec[47]    = 1'b0;     // -> PauseIR
+    tms_vec[48]    = 1'b1;     // -> Exit2IR
+    tms_vec[49]    = 1'b1;     // -> UpdateIR (Exit2IR->UpdateIR)
+    tms_vec[50]    = 1'b0;     // -> RTI (UpdateIR->RTI)
+    // 51..79 remain 1 (SelDR -> SelIR -> TLR loop)
+
+    drive_jtag_raw(5'h1F, 62'h0, tms_vec);
+  endtask
+
+  // Launch a 41-bit DMI Read and immediately re-enter CaptureDR + UpdateDR
+  // within 2 TCK cycles so dmi_jtag hits DMIBusy and Capture-while-busy.
+  task automatic drive_dmi_busy_burst();
+    logic [83:0] tms_vec;
+
+    tms_vec = {84{1'bx}};
+    tms_vec[9:0]   = 10'b00_110_11111; // -> ShiftIR
+    tms_vec[13:10] = 4'b0000;
+    tms_vec[18:14] = 5'b00111;         // -> ShiftDR
+    for (int b = 0; b < 40; b++) tms_vec[19 + b] = 1'b0;
+    tms_vec[59]    = 1'b1;             // Exit1DR
+    tms_vec[60]    = 1'b1;             // UpdateDR (starts 41b DMI Read)
+    tms_vec[61]    = 1'b1;             // SelDR
+    tms_vec[62]    = 1'b0;             // CapDR (hits capture && Read/WaitReadValid!)
+    tms_vec[63]    = 1'b1;             // Exit1DR
+    tms_vec[64]    = 1'b1;             // UpdateDR (hits update && state != Idle)
+    tms_vec[65]    = 1'b1;             // SelDR
+    tms_vec[66]    = 1'b0;             // CapDR (captures sticky DMIBusy!)
+    tms_vec[67]    = 1'b1;             // Exit1DR
+    tms_vec[68]    = 1'b1;             // UpdateDR (sticky error_q == DMIBusy)
+    for (int k = 69; k < 75; k++) tms_vec[k] = 1'b0;
+    tms_vec[79:75] = 5'b11111;         // TLR
+
+    // addr=7'h40 (toggles addr[6]=1!), data=32'h0, op=2'd1 (READ)
+    drive_jtag_raw(5'h11, {21'b0, 7'h40, 32'h0000_0000, 2'd1}, tms_vec);
+  endtask
+
   task stimulus();
     logic [31:0] tdo_val;
     logic [31:0] bypass_pats[$] = '{
@@ -114,12 +243,16 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     // 1. TRST_n reset pulse (trst_n_val = 0 -> Trst = 0)
     run_jtag_pattern(5'h01, 32'h0000_0000, 1'b0, tdo_val);
 
-    // 2. IDCODE read (IR = 5'h01, Trst = 1)
+    // 2. IDCODE read (IR = 5'h01, Trst = 1), plus 0xFFFFFFFF shift to toggle idcode[31:12]
     run_jtag_pattern(5'h01, 32'h0000_0000, 1'b1, tdo_val);
     if (!(tdo_val inside {32'h0000_0DB3, 32'h0000_036C, 32'hC000_036C}))
       `uvm_error("JTAG_FW", $sformatf("IDCODE mismatch: got 0x%08x", tdo_val))
     else
       `uvm_info("JTAG_FW", $sformatf("IDCODE OK: 0x%08x", tdo_val), UVM_LOW)
+    run_jtag_pattern(5'h01, 32'hFFFF_FFFF, 1'b1, tdo_val);
+
+    // 2b. BYPASS1 (IR = 5'h1F) to cover BYPASS1 instruction decode in TAP
+    run_jtag_pattern(5'h1F, 32'hA5A5_5A5A, 1'b1, tdo_val);
 
     // 3. BYPASS (IR = 5'h00) deterministic bit-toggle patterns
     foreach (bypass_pats[i]) begin
@@ -164,6 +297,24 @@ class soc_jtag_fw_test extends soc_fw_base_test;
 
     // 6. DMI (IR = 5'h11) safe NOP scan (pattern 0 => op=0, no halt/ndmreset)
     run_jtag_pattern(5'h11, 32'h0000_0000, 1'b1, tdo_val);
+
+    // 7. Coverage-closure bursts through JtagControllerDeviceDriverBfm.DriveToBfm:
+    //    - Full 16-state TAP FSM tour (PauseDr/Exit2Dr/PauseIr/Exit2Ir & all arcs)
+    //    - 41-bit DMI Read (addr[6]=1) + immediate CaptureDR -> DMIBusy + sticky error
+    //    - Exact 32-bit DTMCS dmireset (clears sticky DMIBusy)
+    //    - Exact 41-bit DMI dmactive=1 + DM_DATA0/DM_DATA1 write/read + dmactive=0
+    //    - Exact 32-bit DTMCS dmihardreset
+    `uvm_info("JTAG_FW", "Running TAP FSM + 41-bit DMI + DMIBusy coverage sequences", UVM_LOW)
+    drive_tap_fsm_tour();
+    drive_dmi_busy_burst();
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    drive_ir_dr(5'h11, {21'b0, 7'h10, 32'h0000_0001, 2'd2}, 41);       // dmactive = 1
+    drive_ir_dr(5'h11, {21'b0, 7'h04, 32'hAAAA_AAAA, 2'd2}, 41);       // write DATA0
+    drive_ir_dr(5'h11, {21'b0, 7'h05, 32'h5555_5555, 2'd2}, 41);       // write DATA1
+    drive_ir_dr(5'h11, {21'b0, 7'h04, 32'h0000_0000, 2'd1}, 41);       // read  DATA0
+    drive_ir_dr(5'h11, {21'b0, 7'h05, 32'h0000_0000, 2'd1}, 41);       // read  DATA1
+    drive_ir_dr(5'h11, {21'b0, 7'h10, 32'h0000_0000, 2'd2}, 41);       // dmactive = 0
+    drive_ir_dr(5'h10, 62'h0000_0000_0002_0000, 32);                  // dmihardreset
 
     // Notify firmware via UART RX token 0xA5
     `uvm_info("JTAG_FW", "JtagEnv VIP complete; sending UART RX token 0xA5", UVM_LOW)

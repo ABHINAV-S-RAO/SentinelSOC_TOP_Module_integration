@@ -252,6 +252,40 @@ t0_pause_spin3:
     li   a2, 26
     call check_eq
 
+    # Toggle CTRL upper unused bits [31:6] & [2:1] (enable=0) on T0 & T1,
+    # plus PADDR[11:5] via mirrored alias +0xFE0 / +0xFF0
+    li   s2, 0xFFFFFFFE
+    sw   s2, 0x04(s1)                  # T0_CTRL all upper/presc bits=1, en=0
+    lw   a0, 0x04(s1)
+    mv   a1, s2
+    li   a2, 27
+    call check_eq
+    sw   zero, 0x04(s1)
+
+    sw   s2, 0x14(s1)                  # T1_CTRL all upper/presc bits=1, en=0
+    lw   a0, 0x14(s1)
+    mv   a1, s2
+    li   a2, 28
+    call check_eq
+    sw   zero, 0x14(s1)
+
+    li   t0, TIMER_BASE + 0xFE0        # toggles PADDR[11:5] = 7'h7F (T0 alias)
+    li   s2, 0xA5A55A5A
+    sw   s2, 0x00(t0)
+    lw   a0, 0x00(t0)
+    mv   a1, s2
+    li   a2, 29
+    call check_eq
+    sw   zero, 0x08(s1)                # clear T0_VALUE
+
+    li   t0, TIMER_BASE + 0xFF0        # toggles PADDR[11:5] = 7'h7F (T1 alias)
+    sw   s2, 0x00(t0)
+    lw   a0, 0x00(t0)
+    mv   a1, s2
+    li   a2, 69
+    call check_eq
+    sw   zero, 0x18(s1)                # clear T1_VALUE
+
     # Prescaler sweep 0..7 on T0 (each runs briefly, must advance >= 1)
     li   s2, 0                         # prescaler index
     li   s3, 8

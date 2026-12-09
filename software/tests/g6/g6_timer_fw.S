@@ -115,16 +115,17 @@ test_main:
     li   a2, 11
     call check_eq
 
-    # T0: 0xFFFFFFFF then 0x00000000
+    # T0: 0xFFFFFFFF on CMP and 0xFFFFFFFE on VALUE (0xFFFFFFFF on VALUE triggers hw rollover)
     li   s2, -1
+    li   s3, 0xFFFFFFFE
     sw   s2, 0x08(s1)
-    sw   s2, 0x00(s1)
+    sw   s3, 0x00(s1)
     lw   a0, 0x08(s1)
     mv   a1, s2
     li   a2, 12
     call check_eq
     lw   a0, 0x00(s1)
-    mv   a1, s2
+    mv   a1, s3
     li   a2, 13
     call check_eq
     sw   zero, 0x08(s1)                # T0_CMP=0, clears T0_VALUE
@@ -158,16 +159,17 @@ test_main:
     li   a2, 18
     call check_eq
 
-    # T1: 0xFFFFFFFF then 0x00000000
+    # T1: 0xFFFFFFFF on CMP and 0xFFFFFFFE on VALUE (0xFFFFFFFF on VALUE triggers hw rollover)
     li   s2, -1
+    li   s3, 0xFFFFFFFE
     sw   s2, 0x18(s1)
-    sw   s2, 0x10(s1)
+    sw   s3, 0x10(s1)
     lw   a0, 0x18(s1)
     mv   a1, s2
     li   a2, 19
     call check_eq
     lw   a0, 0x10(s1)
-    mv   a1, s2
+    mv   a1, s3
     li   a2, 20
     call check_eq
     sw   zero, 0x18(s1)                # T1_CMP=0, clears T1_VALUE

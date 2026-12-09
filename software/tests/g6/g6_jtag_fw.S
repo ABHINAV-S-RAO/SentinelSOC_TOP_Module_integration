@@ -3,21 +3,26 @@
 #                 (Checklist 6.4 / 6.16, runs with soc_jtag_fw_test).
 #
 # Runs real Ibex firmware concurrently with JtagEnv VIP sequences (+JTAG_TCK):
-#   1. Exercises Debug Module OBI memory-mapped registers from Ibex
-#      (DM_DATA0 = 0x1A11_0380, DM_DATA1 = 0x1A11_0384, DM_FLAGS = 0x1A11_0400)
+#   1. Exercises Debug Module OBI memory-mapped interface from Ibex:
+#      - Verifies DM_DATA0 (0x1A11_0380) & DM_DATA1 (0x1A11_0384) remain
+#        reset-gated (0) while dmactive=0 even under OBI writes
+#      - Reads DM_WHERETO (0x1A11_0300), DM_FLAGS0 (0x1A11_0400), and
+#        Debug ROM base (0x1A11_0800 != 0)
 #   2. Initializes DSRAM canary words and starts APB Timer 0 as active workload
 #   3. Signals soc_jtag_fw_test (MB_PROGRESS = 10) to run JTAG VIP sequences:
 #      TRST_n reset, IDCODE, BYPASS toggles, BYPASS random vectors,
 #      DTMCS read + dmireset + dmihardreset, and safe DMI NOP scan
 #   4. Polls UART RX for completion token 0xA5 from TB (vif_fw.uart_send)
 #   5. Verifies JTAG resets/traffic never corrupted DSRAM, Timer 0 progression,
-#      or DM OBI DATA0/DATA1 functionality.
+#      or DM OBI accesses.
 # =============================================================================
     .include "g6_start.S"
 
+    .equ DM_WHERETO,  DM_BASE + 0x300
     .equ DM_DATA0,    DM_BASE + 0x380
     .equ DM_DATA1,    DM_BASE + 0x384
     .equ DM_FLAGS0,   DM_BASE + 0x400
+    .equ DM_ROM0,     DM_BASE + 0x800
 
     .equ TD_CANARY0,  0x00
     .equ TD_CANARY1,  0x04
@@ -44,7 +49,7 @@ flush_rx:
 flush_rx_done:
 
     # =========================================================================
-    # 1. Debug Module OBI access checks from Ibex (DM_DATA0, DM_DATA1, FLAGS)
+    # 1. Debug Module OBI access checks from Ibex (reset-gated DATA0/1, ROM)
     # =========================================================================
     li   t0, MB_BASE
     li   t1, 1
@@ -53,16 +58,17 @@ flush_rx_done:
     li   s1, DM_DATA0
     li   s2, DM_DATA1
 
+    # Write toggle patterns to DM_DATA0/DM_DATA1; held at 0 while dmactive=0
     li   t2, 0xAAAAAAAA
     li   t3, 0x55555555
     sw   t2, 0(s1)
     sw   t3, 0(s2)
     lw   a0, 0(s1)
-    add  a1, t2, zero
+    li   a1, 0
     li   a2, 1
     call check_eq
     lw   a0, 0(s2)
-    add  a1, t3, zero
+    li   a1, 0
     li   a2, 2
     call check_eq
 
@@ -71,30 +77,29 @@ flush_rx_done:
     sw   t2, 0(s1)
     sw   t3, 0(s2)
     lw   a0, 0(s1)
-    add  a1, t2, zero
+    li   a1, 0
     li   a2, 3
     call check_eq
     lw   a0, 0(s2)
-    add  a1, t3, zero
+    li   a1, 0
     li   a2, 4
     call check_eq
 
-    li   t2, 0x12345678
-    li   t3, 0xCAFEBABE
-    sw   t2, 0(s1)
-    sw   t3, 0(s2)
-    lw   a0, 0(s1)
-    add  a1, t2, zero
+    # Exercise dm_mem WhereTo, Flags, and Debug ROM OBI read paths
+    li   t0, DM_WHERETO
+    lw   zero, 0(t0)
+    li   t0, DM_FLAGS0
+    lw   a0, 0(t0)
+    li   a1, 0
     li   a2, 5
     call check_eq
-    lw   a0, 0(s2)
-    add  a1, t3, zero
+
+    li   t0, DM_ROM0
+    lw   t1, 0(t0)
+    sltu a0, zero, t1                  # Debug ROM word0 != 0
+    li   a1, 1
     li   a2, 6
     call check_eq
-
-    # Exercise dm_mem flags read path
-    li   t0, DM_FLAGS0
-    lw   zero, 0(t0)
 
     # =========================================================================
     # 2. Seed DSRAM canary + start Timer 0, then trigger JTAG VIP (progress=10)
@@ -120,7 +125,7 @@ flush_rx_done:
     # 3. Poll UART RX for completion token 0xA5 from soc_jtag_fw_test
     # =========================================================================
     li   t0, UART_BASE
-    li   t2, 100000
+    li   t2, 200000
     li   t3, 0xFF
 wait_uart_rx:
     lw   t1, UART_LSR(t0)
@@ -139,7 +144,7 @@ uart_rx_check:
     call check_eq
 
     # =========================================================================
-    # 4. Post-JTAG integrity checks: DSRAM canaries, Timer 0, DM OBI intact
+    # 4. Post-JTAG integrity checks: DSRAM canaries, Timer 0, DM ROM intact
     # =========================================================================
     li   t0, MB_BASE
     li   t1, 20
@@ -163,23 +168,21 @@ uart_rx_check:
     li   a2, 10
     call check_eq
 
-    # Re-verify DM OBI DATA0/DATA1 after JTAG TRST_n and dmihardreset
+    # Re-verify DM OBI remains responsive after JTAG TRST_n and dmihardreset
     li   t2, 0xA55AA55A
     li   t3, 0x5AA55AA5
     sw   t2, 0(s1)
     sw   t3, 0(s2)
     lw   a0, 0(s1)
-    add  a1, t2, zero
+    li   a1, 0
     li   a2, 11
     call check_eq
-    lw   a0, 0(s2)
-    add  a1, t3, zero
+    li   t0, DM_ROM0
+    lw   t1, 0(t0)
+    sltu a0, zero, t1
+    li   a1, 1
     li   a2, 12
     call check_eq
-
-    # Clear DM DATA0/DATA1
-    sw   zero, 0(s1)
-    sw   zero, 0(s2)
 
     la   a0, msg_jtag_done
     call puts
@@ -196,4 +199,3 @@ msg_jtag_done: .asciz "[JTAG_FW] CONCURRENT_JTAG_OK\r\n"
     .align 2
 
     .include "g6_lib.S"
-

@@ -81,6 +81,8 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     ctrl_cfg.jtagInstructionOpcode = JtagInstructionOpcodeEnum'(ir_op);
     tgt_cfg.jtagInstructionOpcode  = JtagInstructionOpcodeEnum'(ir_op);
     ctrl_cfg.trstEnable            = trst_n_val;
+    env.jtagControllerDeviceAgent.jtagControllerDeviceDriver.jtagConfigStruct.jtagInstructionOpcode = ir_op;
+    env.jtagControllerDeviceAgent.jtagControllerDeviceDriver.jtagConfigStruct.trstEnable = trst_n_val;
     target_fifo.flush();
 
     seq = JtagControllerDevicePatternBasedSequence::type_id::create("seq");
@@ -133,6 +135,8 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     ctrl_cfg.jtagInstructionOpcode = bypassRegister;
     tgt_cfg.jtagInstructionOpcode  = bypassRegister;
     ctrl_cfg.trstEnable            = 1'b1;
+    env.jtagControllerDeviceAgent.jtagControllerDeviceDriver.jtagConfigStruct.jtagInstructionOpcode = 5'h00;
+    env.jtagControllerDeviceAgent.jtagControllerDeviceDriver.jtagConfigStruct.trstEnable = 1'b1;
     repeat (4) begin
       target_fifo.flush();
       rand_seq = JtagControllerDeviceTestVectorSequence::type_id::create("rand_seq");

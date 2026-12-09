@@ -258,25 +258,203 @@ package sentinel_soc_vip_uvm_pkg;
     endtask
   endclass
 
+  // -------------------------------------------------------------------------
+  // UART RX + Format + FIFO + Trigger-Level Coverage Sequence
+  // Drives dut_uart_rx via vif_fw.uart_rx_drive at fast sim baud (DLL=15 ->
+  // 16 clks/bit) without touching THR/dut_uart_tx, so the mBits UART AVIP
+  // RX monitor / scoreboard from Phase 1 is completely undisturbed.
+  // -------------------------------------------------------------------------
+  class soc_uart_rx_cov_seq extends uvm_sequence #(obi_seq_item);
+    `uvm_object_utils(soc_uart_rx_cov_seq)
+
+    virtual fw_if      vif_fw;
+    virtual irq_mon_if vif_irq;
+
+    localparam logic [31:0] UART_BASE = 32'h1050_3000;
+    localparam logic [31:0] UART_RBR  = UART_BASE + 32'h00; // DLAB=0 read
+    localparam logic [31:0] UART_DLL  = UART_BASE + 32'h00; // DLAB=1
+    localparam logic [31:0] UART_IER  = UART_BASE + 32'h04; // DLAB=0
+    localparam logic [31:0] UART_DLM  = UART_BASE + 32'h04; // DLAB=1
+    localparam logic [31:0] UART_IIR  = UART_BASE + 32'h08; // read
+    localparam logic [31:0] UART_FCR  = UART_BASE + 32'h08; // write
+    localparam logic [31:0] UART_LCR  = UART_BASE + 32'h0C;
+    localparam logic [31:0] UART_LSR  = UART_BASE + 32'h14;
+    localparam int          FAST_DIV  = 15;                 // 16 clks/bit
+    localparam int          BIT_CLKS  = FAST_DIV + 1;
+
+    function new(string name = "soc_uart_rx_cov_seq"); super.new(name); endfunction
+
+    task wr_reg(logic [31:0] addr, logic [31:0] data);
+      obi_seq_item it = obi_seq_item::type_id::create("it");
+      start_item(it);
+      it.addr = addr; it.data = data; it.we = 1'b1; it.be = 4'hF;
+      finish_item(it);
+    endtask
+
+    task rd_reg(logic [31:0] addr, output logic [31:0] data);
+      obi_seq_item it = obi_seq_item::type_id::create("it");
+      start_item(it);
+      it.addr = addr; it.data = 32'h0; it.we = 1'b0; it.be = 4'hF;
+      finish_item(it);
+      data = it.data;
+    endtask
+
+    task send_rx_frame(logic [7:0] data, int nbits = 8, bit parity_en = 1'b0, bit bad_parity = 1'b0);
+      bit parity = 1'b0;
+      // Start bit
+      vif_fw.uart_rx_drive = 1'b0;
+      repeat (BIT_CLKS) @(posedge vif_fw.clk_i);
+      // Data bits (LSB first)
+      for (int i = 0; i < nbits; i++) begin
+        vif_fw.uart_rx_drive = data[i];
+        parity ^= data[i];
+        repeat (BIT_CLKS) @(posedge vif_fw.clk_i);
+      end
+      // Optional parity bit (apb_uart uses even parity)
+      if (parity_en) begin
+        vif_fw.uart_rx_drive = bad_parity ? ~parity : parity;
+        repeat (BIT_CLKS) @(posedge vif_fw.clk_i);
+      end
+      // Stop bit + 1 bit inter-frame idle margin
+      vif_fw.uart_rx_drive = 1'b1;
+      repeat (2 * BIT_CLKS) @(posedge vif_fw.clk_i);
+    endtask
+
+    task check_rx_byte(logic [7:0] exp, string tag);
+      logic [31:0] lsr, rbr;
+      int timeout = 0;
+      do begin
+        rd_reg(UART_LSR, lsr);
+        timeout++;
+      end while (!lsr[0] && timeout < 50);
+      if (!lsr[0]) begin
+        `uvm_error("UART_RX", $sformatf("[%s] Timeout waiting for LSR[0] (DR)", tag))
+        return;
+      end
+      rd_reg(UART_RBR, rbr);
+      if (rbr[7:0] !== exp)
+        `uvm_error("UART_RX", $sformatf("[%s] RBR mismatch: got 0x%02h, exp 0x%02h", tag, rbr[7:0], exp))
+      else
+        `uvm_info("UART_RX", $sformatf("[%s] PASS: received 0x%02h", tag, rbr[7:0]), UVM_LOW)
+    endtask
+
+    task body();
+      logic [31:0] rdata;
+      logic [7:0]  patterns[5] = '{8'h55, 8'hAA, 8'h00, 8'hFF, 8'hA5};
+      int          widths[4]   = '{5, 6, 7, 8};
+
+      `uvm_info("UART_RX", "=== Phase 2: UART RX / Format / FIFO / Trigger Coverage ===", UVM_LOW)
+
+      // 1. Switch to fast baud divisor (DLL=15, DLM=0 -> 16 clks/bit), 8N1
+      wr_reg(UART_LCR, 32'h0000_0083); // DLAB=1, 8N1
+      wr_reg(UART_DLL, FAST_DIV);
+      wr_reg(UART_DLM, 32'h0000_0000);
+      wr_reg(UART_LCR, 32'h0000_0003); // DLAB=0, 8N1
+      wr_reg(UART_FCR, 32'h0000_0002); // Clear RX FIFO
+      wr_reg(UART_IER, 32'h0000_0000); // Keep IRQs masked initially
+      repeat (20) @(posedge vif_fw.clk_i);
+
+      // 2. Basic 8N1 RX pattern check
+      foreach (patterns[i]) begin
+        send_rx_frame(patterns[i], 8, 1'b0, 1'b0);
+        check_rx_byte(patterns[i], $sformatf("8N1[%0d]", i));
+      end
+
+      // 3. Data width sweep: 5, 6, 7, 8 bits
+      foreach (widths[w]) begin
+        logic [7:0]  raw  = 8'hD5;
+        logic [31:0] m32  = (32'h1 << widths[w]) - 32'h1;
+        logic [7:0]  mask = m32[7:0];
+        wr_reg(UART_LCR, {30'h0, w[1:0]}); // DLAB=0, parity=0, width=w
+        send_rx_frame(raw, widths[w], 1'b0, 1'b0);
+        check_rx_byte(raw & mask, $sformatf("WIDTH_%0d", widths[w]));
+      end
+
+      // 4. Parity enabled: valid even parity + bad parity (hits PARITY & set_error)
+      wr_reg(UART_LCR, 32'h0000_000B); // 8-bit, parity enabled (LCR[3]=1)
+      send_rx_frame(8'h3C, 8, 1'b1, 1'b0); // good even parity
+      check_rx_byte(8'h3C, "PARITY_GOOD");
+      send_rx_frame(8'hC3, 8, 1'b1, 1'b1); // bad parity
+      check_rx_byte(8'hC3, "PARITY_BAD");
+
+      // 5. RX FIFO trigger levels (1, 4, 8, 14) + full (16) + backpressure + wraparound
+      wr_reg(UART_LCR, 32'h0000_0003); // back to 8N1
+      wr_reg(UART_IER, 32'h0000_0001); // enable RDA interrupt
+
+      for (int i = 0; i < 16; i++) begin
+        if (i == 0)       wr_reg(UART_FCR, 32'h0000_0000); // trig = 1
+        else if (i == 3)  wr_reg(UART_FCR, 32'h0000_0040); // trig = 4
+        else if (i == 7)  wr_reg(UART_FCR, 32'h0000_0080); // trig = 8
+        else if (i == 13) wr_reg(UART_FCR, 32'h0000_00C0); // trig = 14
+        send_rx_frame(8'h10 + i[7:0], 8, 1'b0, 1'b0);
+      end
+
+      // Verify IIR shows RDA (4'b1000) and irq_uart is asserted
+      rd_reg(UART_IIR, rdata);
+      if (rdata[3:0] !== 4'b1000)
+        `uvm_error("UART_RX", $sformatf("Expected IIR=4'b1000 on RX FIFO fill, got 0x%0h", rdata[3:0]))
+      if (vif_irq != null && vif_irq.plic_src[1] !== 1'b1)
+        `uvm_error("UART_RX", "Expected irq_uart (plic_src[1]) high on RX FIFO fill")
+
+      // Send a 17th byte while RX FIFO is full to hit SAVE_DATA backpressure (rx_ready_i=0),
+      // then pop the first byte mid-frame so the 17th byte completes and wraps pointer_in!
+      fork
+        send_rx_frame(8'hE7, 8, 1'b0, 1'b0);
+        begin
+          repeat (9 * BIT_CLKS + 4) @(posedge vif_fw.clk_i); // let uart_rx enter SAVE_DATA while full
+          check_rx_byte(8'h10, "FIFO_POP_0");
+        end
+      join
+
+      // Drain remaining 15 original bytes + 17th byte (also wraps pointer_out)
+      for (int i = 1; i < 16; i++) begin
+        check_rx_byte(8'h10 + i[7:0], $sformatf("FIFO_POP_%0d", i));
+      end
+      check_rx_byte(8'hE7, "FIFO_WRAP_16");
+
+      // 6. RX FIFO clear via FCR[1]=1
+      wr_reg(UART_IER, 32'h0000_0000);
+      send_rx_frame(8'h99, 8, 1'b0, 1'b0);
+      send_rx_frame(8'h66, 8, 1'b0, 1'b0);
+      wr_reg(UART_FCR, 32'h0000_0002); // RX FIFO clear
+      repeat (4) @(posedge vif_fw.clk_i);
+      rd_reg(UART_LSR, rdata);
+      if (rdata[0] !== 1'b0)
+        `uvm_error("UART_RX", $sformatf("Expected LSR[0]==0 after FCR RX clear, got LSR=0x%02h", rdata[7:0]))
+      else
+        `uvm_info("UART_RX", "FCR RX FIFO clear PASS", UVM_LOW)
+
+      `uvm_info("UART_RX", "=== Phase 2 Complete ===", UVM_LOW)
+    endtask
+  endclass
+
     class sentinel_soc_vip_uart_test extends sentinel_soc_vip_base_test;
     `uvm_component_utils(sentinel_soc_vip_uart_test)
+
+    virtual fw_if      vif_fw;
+    virtual irq_mon_if vif_irq;
 
     function new(string name, uvm_component parent);
       super.new(name, parent);
     endfunction
 
+    function void build_phase(uvm_phase phase);
+      super.build_phase(phase);
+      if (!uvm_config_db#(virtual fw_if)::get(this, "", "vif_fw", vif_fw))
+        `uvm_fatal("UART_TEST", "Could not get vif_fw from config DB")
+      void'(uvm_config_db#(virtual irq_mon_if)::get(this, "", "vif_irq", vif_irq));
+    endfunction
+
     task run_phase(uvm_phase phase);
       soc_uart_traffic_seq seq;
+      soc_uart_rx_cov_seq  rx_seq;
       phase.raise_objection(this);
 
       `uvm_info("UART_TEST", "Running SoC UART Traffic Test...", UVM_LOW)
 
       #150;
 
-      // Execute the traffic sequence on the CPU agent
-      // The UART AVIP (instantiated in the base_test) is passively monitoring the
-      // physical tx/rx pins on the outside of the SoC and will automatically
-      // capture and score this traffic!
+      // Phase 1: TX traffic checked by the mBits UART AVIP at 9600 baud 8N1
       seq = soc_uart_traffic_seq::type_id::create("seq");
       seq.start(cpu_agent.sequencer);
 
@@ -288,7 +466,13 @@ package sentinel_soc_vip_uvm_pkg;
       // ~10 bits/byte / 9600 baud ~= 1.04ms/byte, 16 bytes ~= 17ms minimum,
       // plus baud-config writes and margin.
       #20_000_000;
-      
+
+      // Phase 2: RX datapath, 5/6/7/8-bit widths, parity, FIFO full/wrap/clear, triggers
+      rx_seq = soc_uart_rx_cov_seq::type_id::create("rx_seq");
+      rx_seq.vif_fw  = vif_fw;
+      rx_seq.vif_irq = vif_irq;
+      rx_seq.start(cpu_agent.sequencer);
+
       phase.drop_objection(this);
     endtask
   endclass

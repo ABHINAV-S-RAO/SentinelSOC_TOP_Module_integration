@@ -158,15 +158,18 @@ Because `apb_uart` is pre-verified open-source IP, the following minor upstream 
 
 ---
 
-## 8. Coverage Report Summary
+## 8. Coverage Report Summary (Post-Fix Merged: `uart_vip` + `regs` + `irq`)
 
-| Module | Baseline (`uart_vip` + `regs` before RX phase) | After RX Phase (`uart_vip` only) | Post-Fix Merged (`uart_vip` + `regs` + `irq`) | Notes / Remaining Gaps |
-|---|---|---|---|---|
-| `apb_uart_sv` | 84.93% | 75.11% | *(update after re-run)* | Full register + RX/TX + IRQ paths covered |
-| `uart_rx` | **15.38%** | **93.10%** | *(update after re-run)* | Remaining ~7% is waived `cfg_en_i=0` / `err_clr_i=0` dead code |
-| `uart_tx` | 72.29% | 68.28% | *(update after re-run)* | `tx_data_i[7]` closed via `0xAA`/`0x55`; `PARITY` & `STOP_BIT_LAST` states not exercised under 8N1 AVIP assertions (optional) |
-| `io_generic_fifo` | — | **95.97%** | *(update after re-run)* | RX FIFO full/wrap/clear hit; TX FIFO burst fill & `FCR[2]` clear optional |
-| `uart_interrupt` | 77.31% | 77.25% | *(update after re-run)* | RDA + THRE + all 4 trigger levels hit; remaining ~15% is waived RLS (`error_i=0`) & `CTI_i=0` |
+| Instance | Block | Expression | FSM | Toggle | Notes / Status |
+|---|---|---|---|---|---|
+| `u_apb_uart` (`apb_uart_sv`) | **100.00%** (28/28) | **100.00%** (8/8) | n/a | 71.97% (113/157) | Complete |
+| `uart_rx_i` (`uart_rx`) | **91.55%** (65/71) | **100.00%** (6/6) | **100.00%** (13/13) | 80.68% (71/88) | **100% of reachable code** (all 6 missed blocks are dead `cfg_en_i=1`/`err_clr_i=1`/implicit-default) |
+| `uart_interrupt_i` | **93.10%** (27/29) | **100.00%** (3/3) | n/a | 68.42% (26/38) | **100% of reachable code** (both missed blocks are dead `error_i=0` & `CTI_i=0`) |
+| `uart_rx_fifo_i` | **100.00%** (29/29) | **94.74%** (18/19) | n/a | 93.18% (41/44) | Complete (1 missed expr: simultaneous push+pop) |
+| `uart_tx_i` (`uart_tx`) | 81.13% (43/53) | n/a | 57.14% (8/14) | **92.59%** (75/81) | 2 dead (`cfg_en_i=1`); 8 missed are `PARITY` & `STOP_BIT_LAST` (not run under 8N1 AVIP assertions) |
+| `uart_tx_fifo_i` | **100.00%** (29/29) | 68.42% (13/19) | n/a | 73.81% (31/42) | Missing `full` (17+ back-to-back TX writes) |
+
+*(Baseline before this work: `uart_rx` was at **15.38%** average grade.)*
 
 ### Functional Coverage
 * **Register/Mode Covergroups** (`verif/vip_verif/tests/soc_reg_cov.sv` — `cg_uart_lcr`, `cg_uart_ier`, `cg_uart_fcr`, `cg_uart_div`): **100%** (in `regs`).

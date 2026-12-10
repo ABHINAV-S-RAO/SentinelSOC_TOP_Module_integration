@@ -9,7 +9,7 @@ This guide covers how to run tests with code coverage on the lab server, export 
 
 ## 1. Run Tests with Coverage (Lab Server)
 
-From the repo root on the lab server (`10.100.10.8`):
+From the repo root on the lab server:
 
 ```csh
 source /home/install/imc_cshrc
@@ -60,13 +60,14 @@ bash verif/vip_verif/gen_cov.sh <instance_name>
 ## 3. Pull & View Locally on Your Laptop
 
 ### One-Time Setup
-Add this helper function to your laptop's `~/.bashrc` (or `~/.zshrc`) and run `source ~/.bashrc`:
+Add this helper function to your laptop's `~/.bashrc` (or `~/.zshrc`), replacing `<LAB_SERVER_IP>` and `<default_user>` with your server details, then run `source ~/.bashrc`:
 
 ```bash
 pull_cov() {
-  local user="${1:-ed25519}"
+  local user="${1:-<default_user>}"
+  local host="${2:-<LAB_SERVER_IP>}"
   mkdir -p ~/cov_html && \
-  scp "${user}@10.100.10.8:/tmp/cov_${user}.tar.gz" /tmp/ && \
+  scp "${user}@${host}:/tmp/cov_${user}.tar.gz" /tmp/ && \
   rm -rf ~/cov_html/* && \
   tar -xzf "/tmp/cov_${user}.tar.gz" -C ~/cov_html && \
   rm -f "/tmp/cov_${user}.tar.gz"
@@ -75,7 +76,7 @@ pull_cov() {
 
 ### Pull, Read Text Report, or Browse HTML
 ```bash
-pull_cov                      # pulls from ed25519 (or pass another user: pull_cov ibexcore)
+pull_cov                      # uses your default user/host (or pass: pull_cov <user> <host>)
 
 # View the compact summary + uncovered lines (easy to share or upload for AI analysis)
 cat ~/cov_html/cov_report.txt

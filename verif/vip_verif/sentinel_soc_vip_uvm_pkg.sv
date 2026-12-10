@@ -640,6 +640,7 @@ package sentinel_soc_vip_uvm_pkg;
     uvm_analysis_imp_spi #(SpiMasterTransaction, spi_vip_scoreboard) spi_export;
 
     // Expected state
+    bit        active = 1'b1;
     bit [31:0] expected_txfifo;
     bit [31:0] expected_spilen;
     bit [31:0] expected_spicmd;
@@ -648,12 +649,13 @@ package sentinel_soc_vip_uvm_pkg;
     SpiMasterTransaction expected_q[$];
 
     function new(string name, uvm_component parent);
-      super.new(name, parent);
+      super.new(name);
       obi_export = new("obi_export", this);
       spi_export = new("spi_export", this);
     endfunction
 
     virtual function void write_obi(obi_seq_item t);
+      if (!active) return;
       if (t.we) begin
         case (t.addr)
           32'h1050_2018: expected_txfifo = t.data;
@@ -686,6 +688,7 @@ package sentinel_soc_vip_uvm_pkg;
     endfunction
 
     virtual function void write_spi(SpiMasterTransaction t);
+      if (!active) return;
       if (expected_q.size() > 0) begin
         SpiMasterTransaction exp_tx = expected_q.pop_front();
         if (t.masterOutSlaveIn.size() != exp_tx.masterOutSlaveIn.size()) begin
@@ -759,6 +762,164 @@ endclass
   endfunction
 endclass
 
+// ---------------------------------------------------------------------------
+// Comprehensive SPI2 + QSPI Coverage Sequence (Phase 2 of spi_vip)
+// Exercises both u_apb_qspi (0x1050_0000) and u_apb_spi (0x1050_2000) across:
+//   - All reachable spi_master_controller FSM paths (CMD/ADDR/DUMMY/DATA_TX/
+//     DATA_RX/WAIT_EDGE) in both Standard and Quad modes (rd/wr/qrd/qwr)
+//   - 10-deep TX/RX FIFO fill, overflow, pointer wraparound, and swrst clear
+//   - TX & RX interrupt FSMs in both INTSTA-rearm (cnt_en=0) and counter-rearm
+//     (cnt_en=1) modes
+//   - Chip-select lines csreg[3:0] (uses CS1..CS3 on SPI2 so u_spi_if.cs[0]
+//     stays idle and does not disturb the mBits SPI AVIP on CS0)
+// ---------------------------------------------------------------------------
+class soc_spi_qspi_cov_seq extends uvm_sequence #(obi_seq_item);
+  `uvm_object_utils(soc_spi_qspi_cov_seq)
+
+  localparam logic [31:0] QSPI_BASE = 32'h1050_0000;
+  localparam logic [31:0] SPI2_BASE = 32'h1050_2000;
+
+  localparam logic [31:0] OFF_STATUS = 32'h00;
+  localparam logic [31:0] OFF_CLKDIV = 32'h04;
+  localparam logic [31:0] OFF_SPICMD = 32'h08;
+  localparam logic [31:0] OFF_SPIADR = 32'h0C;
+  localparam logic [31:0] OFF_SPILEN = 32'h10;
+  localparam logic [31:0] OFF_SPIDUM = 32'h14;
+  localparam logic [31:0] OFF_TXFIFO = 32'h18;
+  localparam logic [31:0] OFF_RXFIFO = 32'h20;
+  localparam logic [31:0] OFF_INTCFG = 32'h24;
+  localparam logic [31:0] OFF_INTSTA = 32'h28;
+
+  function new(string name = "soc_spi_qspi_cov_seq"); super.new(name); endfunction
+
+  task wr(logic [31:0] addr, logic [31:0] data);
+    obi_seq_item it = obi_seq_item::type_id::create("it");
+    start_item(it);
+    it.addr = addr; it.data = data; it.we = 1'b1; it.be = 4'hF;
+    finish_item(it);
+  endtask
+
+  task rd(logic [31:0] addr, output logic [31:0] data);
+    obi_seq_item it = obi_seq_item::type_id::create("it");
+    start_item(it);
+    it.addr = addr; it.data = 32'h0; it.we = 1'b0; it.be = 4'hF;
+    finish_item(it);
+    data = it.data;
+  endtask
+
+  task wait_idle(logic [31:0] base, string tag);
+    logic [31:0] st;
+    int guard = 0;
+    do begin
+      rd(base + OFF_STATUS, st);
+      guard++;
+    end while (!st[0] && guard < 2000);
+    if (!st[0])
+      `uvm_error("SPI_COV", $sformatf("[%s] Timeout waiting for IDLE (STATUS=0x%08h)", tag, st))
+  endtask
+
+  task run_xfer(logic [31:0] base, logic [3:0] csreg, logic [3:0] trig,
+                int cmd_len, int addr_len, int data_len,
+                int dummy_rd, int dummy_wr,
+                logic [31:0] cmd, logic [31:0] adr,
+                int n_tx_words, int n_rx_words, string tag);
+    logic [31:0] rdata;
+    wr(base + OFF_SPICMD, cmd);
+    wr(base + OFF_SPIADR, adr);
+    wr(base + OFF_SPILEN, {data_len[15:0], 2'b00, addr_len[5:0], 2'b00, cmd_len[5:0]});
+    wr(base + OFF_SPIDUM, {dummy_wr[15:0], dummy_rd[15:0]});
+    for (int i = 0; i < n_tx_words; i++) begin
+      wr(base + OFF_TXFIFO, (i[0] ? 32'hA5A5_5A5A : 32'h5A5A_A5A5) ^ {i[7:0], 24'h0});
+    end
+    wr(base + OFF_STATUS, {20'h0, csreg, 4'h0, trig});
+    wait_idle(base, tag);
+    for (int i = 0; i < n_rx_words; i++) begin
+      rd(base + OFF_RXFIFO, rdata);
+    end
+  endtask
+
+  task exercise_instance(logic [31:0] base, logic [3:0] cs_default, string name);
+    logic [31:0] st, rdata;
+    `uvm_info("SPI_COV", $sformatf("=== Exercising %s @ 0x%08h ===", name, base), UVM_LOW)
+
+    // Fast SPI clock (CLKDIV=1) and clean FIFO reset
+    wr(base + OFF_CLKDIV, 32'h0000_0001);
+    wr(base + OFF_INTCFG, 32'h0000_0000);
+    wr(base + OFF_STATUS, 32'h0000_0010); // swrst clears both FIFOs
+
+    // 1. Standard-mode FSM path matrix (every start & transition path)
+    run_xfer(base, cs_default, 4'h2, 0,  0,  0, 0, 0, 32'h0, 32'h0, 0, 0, {name,"_NOOP"});
+    run_xfer(base, cs_default, 4'h2, 8,  0,  0, 0, 0, 32'h0600_0000, 32'h0, 0, 0, {name,"_CMD_ONLY"});
+    run_xfer(base, cs_default, 4'h2, 8, 16,  0, 0, 0, 32'h2000_0000, 32'h1234_0000, 0, 0, {name,"_CMD_ADDR"});
+    run_xfer(base, cs_default, 4'h2, 8, 16, 32, 0, 4, 32'h0200_0000, 32'hABCD_0000, 1, 0, {name,"_CAD_TX"});
+    run_xfer(base, cs_default, 4'h1, 8, 16, 32, 4, 0, 32'h0B00_0000, 32'h0010_0000, 0, 1, {name,"_CAD_RX"});
+    run_xfer(base, cs_default, 4'h2, 8, 16, 32, 0, 0, 32'h0200_0000, 32'h0020_0000, 1, 0, {name,"_CA_TX"});
+    run_xfer(base, cs_default, 4'h1, 8, 16, 32, 0, 0, 32'h0300_0000, 32'h0020_0000, 0, 1, {name,"_CA_RX"});
+    run_xfer(base, cs_default, 4'h2, 8,  0, 32, 0, 4, 32'h0200_0000, 32'h0, 1, 0, {name,"_CD_TX"});
+    run_xfer(base, cs_default, 4'h1, 8,  0, 32, 4, 0, 32'h0B00_0000, 32'h0, 0, 1, {name,"_CD_RX"});
+    run_xfer(base, cs_default, 4'h2, 8,  0, 32, 0, 0, 32'h0200_0000, 32'h0, 1, 0, {name,"_C_TX"});
+    run_xfer(base, cs_default, 4'h1, 8,  0, 32, 0, 0, 32'h0300_0000, 32'h0, 0, 1, {name,"_C_RX"});
+    run_xfer(base, cs_default, 4'h2, 0, 16, 32, 0, 0, 32'h0, 32'h55AA_0000, 1, 0, {name,"_A_TX"});
+    run_xfer(base, cs_default, 4'h1, 0, 16, 32, 0, 0, 32'h0, 32'hAA55_0000, 0, 1, {name,"_A_RX"});
+    run_xfer(base, cs_default, 4'h2, 0,  0, 32, 0, 4, 32'h0, 32'h0, 1, 0, {name,"_D_TX"});
+    run_xfer(base, cs_default, 4'h1, 0,  0, 32, 4, 0, 32'h0, 32'h0, 0, 1, {name,"_D_RX"});
+    run_xfer(base, cs_default, 4'h2, 0,  0, 32, 0, 0, 32'h0, 32'h0, 1, 0, {name,"_TX_ONLY"});
+    run_xfer(base, cs_default, 4'h1, 0,  0, 32, 0, 0, 32'h0, 32'h0, 0, 1, {name,"_RX_ONLY"});
+
+    // 2. Quad-mode (qwr=4'h8, qrd=4'h4) + CS line toggle
+    run_xfer(base, 4'b0010, 4'h8, 8, 16, 64, 0, 4, 32'h3200_0000, 32'h0100_0000, 2, 0, {name,"_QWR_CAD"});
+    run_xfer(base, 4'b0100, 4'h4, 8, 16, 64, 4, 0, 32'h6B00_0000, 32'h0100_0000, 0, 2, {name,"_QRD_CAD"});
+    run_xfer(base, 4'b1000, 4'h8, 0,  0, 64, 0, 0, 32'h0, 32'h0, 2, 0, {name,"_QWR_DATA"});
+    run_xfer(base, cs_default, 4'h4, 0,  0, 64, 0, 0, 32'h0, 32'h0, 0, 2, {name,"_QRD_DATA"});
+
+    // 3. 10-deep TX/RX FIFO full, overflow, wraparound & swrst clear
+    wr(base + OFF_SPILEN, {16'd320, 2'b00, 6'd0, 2'b00, 6'd0});
+    wr(base + OFF_SPIDUM, 32'h0);
+    for (int i = 0; i < 11; i++) begin
+      wr(base + OFF_TXFIFO, 32'h1111_0000 + i);
+    end
+    wr(base + OFF_STATUS, {20'h0, cs_default, 4'h0, 4'h8}); // QWR 10 words
+    wait_idle(base, {name,"_TXFIFO_FULL"});
+
+    wr(base + OFF_SPILEN, {16'd320, 2'b00, 6'd0, 2'b00, 6'd0});
+    wr(base + OFF_STATUS, {20'h0, cs_default, 4'h0, 4'h4}); // QRD 10 words
+    wait_idle(base, {name,"_RXFIFO_FULL"});
+    for (int i = 0; i < 10; i++) rd(base + OFF_RXFIFO, rdata);
+
+    // Populate both FIFOs with 2 words, then clear both via swrst (STATUS[4]=1)
+    wr(base + OFF_TXFIFO, 32'hCAFE_BABE);
+    wr(base + OFF_TXFIFO, 32'hBEEF_CAFE);
+    run_xfer(base, cs_default, 4'h4, 0, 0, 64, 0, 0, 32'h0, 32'h0, 0, 0, {name,"_PRE_SWRST"});
+    wr(base + OFF_STATUS, 32'h0000_0010); // swrst -> clears TX & RX FIFOs
+    rd(base + OFF_STATUS, st);
+    if (st[28:24] !== 5'd0 || st[20:16] !== 5'd0)
+      `uvm_error("SPI_COV", $sformatf("[%s] swrst did not clear FIFOs: STATUS=0x%08h", name, st))
+    else
+      `uvm_info("SPI_COV", $sformatf("[%s] swrst FIFO clear PASS", name), UVM_LOW)
+
+    // 4. TX & RX Interrupt FSMs: INTSTA-rearm (cnt_en=0) and counter-rearm (cnt_en=1)
+    wr(base + OFF_INTCFG, 32'h8000_0102);
+    run_xfer(base, cs_default, 4'h4, 0, 0, 64, 0, 0, 32'h0, 32'h0, 0, 0, {name,"_IRQ_RX_A"});
+    rd(base + OFF_INTSTA, rdata); // re-arms both TX & RX FSMs
+    rd(base + OFF_RXFIFO, rdata);
+    rd(base + OFF_RXFIFO, rdata);
+
+    wr(base + OFF_INTCFG, 32'hC202_0102);
+    run_xfer(base, cs_default, 4'h8, 0, 0, 64, 0, 0, 32'h0, 32'h0, 2, 0, {name,"_IRQ_TX_CNT"});
+    run_xfer(base, cs_default, 4'h4, 0, 0, 64, 0, 0, 32'h0, 32'h0, 0, 2, {name,"_IRQ_RX_CNT"});
+
+    wr(base + OFF_INTCFG, 32'h0000_0000);
+    rd(base + OFF_INTSTA, rdata);
+    `uvm_info("SPI_COV", $sformatf("=== Finished %s ===", name), UVM_LOW)
+  endtask
+
+  task body();
+    exercise_instance(QSPI_BASE, 4'b0001, "QSPI");
+    // Use CS1 on SPI2 so u_spi_if.cs[0] stays idle (avoids disturbing mBits SPI AVIP on CS0)
+    exercise_instance(SPI2_BASE, 4'b0010, "SPI2");
+  endtask
+endclass
+
 class sentinel_soc_vip_spi_test extends sentinel_soc_vip_base_test;
     `uvm_component_utils(sentinel_soc_vip_spi_test)
 
@@ -813,32 +974,40 @@ class sentinel_soc_vip_spi_test extends sentinel_soc_vip_base_test;
 
     task run_phase(uvm_phase phase);
       soc_spi_traffic_seq       seq;
+      soc_spi_qspi_cov_seq      cov_seq;
       SpiSlaveFdCpol0Cpha0Seq   slave_seq;
 
       phase.raise_objection(this);
       #150;
 
+      // Phase 1: Original mBits SPI AVIP checked transfers on SPI2 CS0
       fork
-       begin : SLAVE_RESPONDER
-       forever begin
-        slave_seq = SpiSlaveFdCpol0Cpha0Seq::type_id::create("slave_seq");
-        slave_seq.start(spi_env.spiSlaveAgent[0].spiSlaveSequencer);
-       end
-      end
-      begin : MASTER_TRAFFIC
-        soc_spi_multibyte_seq seq2;
-        seq = soc_spi_traffic_seq::type_id::create("seq");
-        seq2 = soc_spi_multibyte_seq::type_id::create("seq2");
-        seq.start(cpu_agent.sequencer);
-        #5000;
-        seq2.start(cpu_agent.sequencer);
-      end
-    join_any
+        begin : SLAVE_RESPONDER
+          forever begin
+            slave_seq = SpiSlaveFdCpol0Cpha0Seq::type_id::create("slave_seq");
+            slave_seq.start(spi_env.spiSlaveAgent[0].spiSlaveSequencer);
+          end
+        end
+        begin : MASTER_TRAFFIC
+          soc_spi_multibyte_seq seq2;
+          seq = soc_spi_traffic_seq::type_id::create("seq");
+          seq2 = soc_spi_multibyte_seq::type_id::create("seq2");
+          seq.start(cpu_agent.sequencer);
+          #5000;
+          seq2.start(cpu_agent.sequencer);
+        end
+      join_any
 
-     #50000;
-  disable fork;
-  phase.drop_objection(this);
-endtask
+      #50000;
+      disable fork;
+
+      // Phase 2: Full QSPI + SPI2 FSM / Quad / FIFO / IRQ coverage
+      scb.active = 1'b0;
+      cov_seq = soc_spi_qspi_cov_seq::type_id::create("cov_seq");
+      cov_seq.start(cpu_agent.sequencer);
+
+      phase.drop_objection(this);
+    endtask
 endclass
 
   // -------------------------------------------------------------------------

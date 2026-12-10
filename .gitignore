@@ -46,3 +46,13 @@ INCA_libs/
 
 # Archives
 *.tar.gz
+
+# Generated coverage reports
+cov_html/
+cov_html_uart/
+
+# Coverage summary
+uart_cov.txt
+
+# Cadence IMC license/key file
+imc.key

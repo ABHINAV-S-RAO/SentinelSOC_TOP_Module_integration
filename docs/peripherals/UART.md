@@ -121,20 +121,13 @@ UART is verified at the SoC level (`final_soc_top`) in `verif/vip_verif/` (G6 re
 | `memmap` | `nocore` | Address decode routing to `0x1050_3000` and surrounding APB holes. | `verif/vip_verif/tests/soc_memmap_test.sv` |
 | `fw_smoke` / `full_soc` | `fw` / `tb` | Real Ibex CPU executing BootROM and signed firmware printing console output over UART TX. | `software/tests/g6/g6_smoke.S`, `verif/soc/full_soc_tb.sv` |
 
-### How to Run & View Coverage (Lab Server)
+### How to Run & View Coverage
 ```csh
 source /home/install/imc_cshrc
-
-# Run UART-relevant tests with code coverage + IMC merge
 bash -c "COV=1 bash verif/vip_verif/regress.sh uart_vip regs irq"
-
-# Or full G6 regression with coverage
-bash -c "COV=1 bash verif/vip_verif/regress.sh"
-
-# Inspect summary or open interactive IMC GUI
-cat regress_logs/coverage.txt
-imc -load cov_work/g6_merged &
+bash verif/vip_verif/gen_cov.sh u_apb_uart
 ```
+See [COVERAGE_WORKFLOW.md](../COVERAGE_WORKFLOW.md) for pulling `cov_report.txt` and hosting the IMC HTML report locally on your laptop (`pull_cov`).
 
 ---
 

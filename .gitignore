@@ -8,41 +8,47 @@ verif/sim/
 .simvision/
 
 # Cadence Xcelium specific
-xcelium.d/
-xcelium_*.d/
+xcelium*.d/
 logs/
 regress_logs/
 *.history
-xrun.key
+*.key
+*.ucm
+*.ucd
+
+# Coverage Outputs
+cov_work/
+cov_html/
+cov_html_uart/
+uart_cov.txt
 
 # Synthesis & Build
-syn/work/
-syn/*.rpt
-syn/*.ddc
-.bender/
+synth/work/
+synth/*.rpt
+synth/*.ddc
+build/
 
 # Firmware / Software Binaries
-sw/**/*.elf
-sw/**/*.bin
-sw/**/*.hex
-sw/**/*.o
-sw/**/*.map
+software/**/*.elf
+software/**/*.bin
+software/**/*.hex
+software/**/*.o
+software/**/*.map
 
-# Editor / Temp files
-.vscode/
-*.swp
-
-# Local simulation build output
-build/
+# Bender
+.bender/
 
 # Simulator scratch (Xcelium / SimVision / Questa)
 work/
-cov_work/
 INCA_libs/
 *.dsn
 *.trn
 *.err
 *.diag
+
+# Editor / Temp files
+.vscode/
+*.swp
 
 # Archives
 *.tar.gz

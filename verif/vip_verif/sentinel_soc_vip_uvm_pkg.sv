@@ -424,6 +424,59 @@ package sentinel_soc_vip_uvm_pkg;
       else
         `uvm_info("UART_RX", "FCR RX FIFO clear PASS", UVM_LOW)
 
+      // 7. Spurious RDA interrupt check (exposes apb_uart.sv .RDA_i(LSR[5]) bug!)
+      //    RX FIFO is empty (LSR[0]==0) and TX FIFO is empty (LSR[5]==1).
+      //    Enabling IER[0] (RDA) MUST NOT fire an interrupt until an RX byte arrives.
+      rd_reg(UART_RBR, rdata);         // clear any stale RDA latch
+      wr_reg(UART_FCR, 32'h0000_0000); // trigger level = 1
+      wr_reg(UART_IER, 32'h0000_0001); // enable RDA only (IER[0]=1)
+      repeat (5) @(posedge vif_fw.clk_i);
+      rd_reg(UART_IIR, rdata);
+      if (rdata[3:0] !== 4'b0001)
+        `uvm_error("UART_IRQ_BUG", $sformatf("Spurious RDA IRQ with empty RX FIFO! IIR=4'b%04b (expected 4'b0001)", rdata[3:0]))
+      else
+        `uvm_info("UART_IRQ", "No spurious RDA IRQ with empty RX FIFO: PASS", UVM_LOW)
+      if (vif_irq != null && vif_irq.plic_src[1] !== 1'b0)
+        `uvm_error("UART_IRQ_BUG", "Spurious irq_uart=1 with empty RX FIFO and IER[0]=1!")
+
+      //    Now send 1 real RX byte -> RDA MUST fire, then RBR read MUST clear it
+      send_rx_frame(8'h5A, 8, 1'b0, 1'b0);
+      repeat (5) @(posedge vif_fw.clk_i);
+      rd_reg(UART_IIR, rdata);
+      if (rdata[3:0] !== 4'b1000)
+        `uvm_error("UART_IRQ", $sformatf("Expected IIR=4'b1000 after 1 RX byte, got 4'b%04b", rdata[3:0]))
+      if (vif_irq != null && vif_irq.plic_src[1] !== 1'b1)
+        `uvm_error("UART_IRQ", "Expected irq_uart=1 after 1 RX byte")
+      check_rx_byte(8'h5A, "RDA_IRQ_POP");
+      // On the cycle RBR popped the last byte, rx_elements was still 1 before the
+      // posedge so iir_q stayed latched; one RBR read while empty clears iir_q -> 4'b0001
+      // (and stays cleared with IER[0]=1 ONLY when .RDA_i is fixed to LSR[0]).
+      rd_reg(UART_RBR, rdata);
+      repeat (5) @(posedge vif_fw.clk_i);
+      rd_reg(UART_IIR, rdata);
+      if (rdata[3:0] !== 4'b0001)
+        `uvm_error("UART_IRQ", $sformatf("Expected IIR=4'b0001 after RBR drained RX FIFO, got 4'b%04b", rdata[3:0]))
+      if (vif_irq != null && vif_irq.plic_src[1] !== 1'b0)
+        `uvm_error("UART_IRQ", "Expected irq_uart=0 after RBR drained RX FIFO")
+
+      // 8. THRE interrupt (IER[1]=1) + clear via IIR read
+      wr_reg(UART_IER, 32'h0000_0002); // enable THRE only (TX FIFO is empty)
+      repeat (5) @(posedge vif_fw.clk_i);
+      if (vif_irq != null && vif_irq.plic_src[1] !== 1'b1)
+        `uvm_error("UART_IRQ", "Expected irq_uart=1 for THRE with empty TX FIFO")
+      wr_reg(UART_IER, 32'h0000_0000); // mask before reading IIR so it stays cleared
+      rd_reg(UART_IIR, rdata);         // returns 4'b0100 and clears THRE
+      if (rdata[3:0] !== 4'b0100)
+        `uvm_error("UART_IRQ", $sformatf("Expected IIR=4'b0100 for THRE, got 4'b%04b", rdata[3:0]))
+      repeat (5) @(posedge vif_fw.clk_i);
+      rd_reg(UART_IIR, rdata);
+      if (rdata[3:0] !== 4'b0001)
+        `uvm_error("UART_IRQ", $sformatf("Expected IIR=4'b0001 after THRE clear, got 4'b%04b", rdata[3:0]))
+      if (vif_irq != null && vif_irq.plic_src[1] !== 1'b0)
+        `uvm_error("UART_IRQ", "Expected irq_uart=0 after THRE clear")
+      else
+        `uvm_info("UART_IRQ", "THRE interrupt assert & IIR-read clear PASS", UVM_LOW)
+
       `uvm_info("UART_RX", "=== Phase 2 Complete ===", UVM_LOW)
     endtask
   endclass

@@ -649,7 +649,7 @@ package sentinel_soc_vip_uvm_pkg;
     SpiMasterTransaction expected_q[$];
 
     function new(string name, uvm_component parent);
-      super.new(name);
+      super.new(name, parent);
       obi_export = new("obi_export", this);
       spi_export = new("spi_export", this);
     endfunction

@@ -129,22 +129,22 @@ No functional RTL bugs requiring edits were found in `apb_spi_master`. The follo
 
 ---
 
-## 7. Coverage Report Summary
+## 7. Coverage Report Summary (Merged: `spi_vip` + `regs` + `irq` + `full_soc`)
 
 ### `u_apb_qspi` (QSPI)
-| Sub-Block | Baseline (`spi_vip` + `regs` + `irq` + `full_soc`) | Post-Enhancement | Status |
+| Sub-Block | Baseline | Post-Enhancement (Block / Expr / FSM / Toggle) | Status |
 |---|---|---|---|
-| `u_apb_qspi` (IRQ FSMs) | Block 79.07%, Expr 70.00%, FSM 91.67% | *(update after run)* | |
-| `u_axiregs` | **Block 100.00%**, **Expr 100.00%** | *(update after run)* | |
-| `u_txfifo` | Block 75.86%, Expr 63.16% | *(update after run)* | |
-| `u_rxfifo` | Block 93.10%, Expr 73.68% | *(update after run)* | |
-| `u_spictrl` | Block 49.37%, Expr 35.29%, FSM 35.71% | *(update after run)* | |
+| `u_apb_qspi` (IRQ FSMs) | Block 79.07%, Expr 70.00%, FSM 91.67% | **100.00%** (43/43) / **90.00%** (18/20) / **100.00%** (12/12) / **92.04%** | **Complete** |
+| `u_axiregs` | Block 100.00%, Expr 100.00% | **100.00%** (23/23) / **100.00%** (4/4) / n/a / **93.54%** | **100%** |
+| `u_txfifo` | Block 75.86%, Expr 63.16% | **100.00%** (29/29) / **94.74%** (18/19) / n/a / **96.67%** | **Complete** |
+| `u_rxfifo` | Block 93.10%, Expr 73.68% | **100.00%** (29/29) / **94.74%** (18/19) / n/a / **96.67%** | **Complete** |
+| `u_spictrl` | Block 49.37%, Expr 35.29%, FSM 35.71% | **97.47%** (77/79) / **100.00%** (17/17) / **92.86%** (26/28) / **91.56%** | **100% reachable** (2 missed are dead `MODE` & `DUMMY else`) |
 
 ### `u_apb_spi` (SPI2)
-| Sub-Block | Post-Enhancement | Status |
+| Sub-Block | Post-Enhancement (Block / Expr / FSM / Toggle) | Status |
 |---|---|---|
-| `u_apb_spi` (IRQ FSMs) | *(update after run)* | |
-| `u_axiregs` | *(update after run)* | |
-| `u_txfifo` | *(update after run)* | |
-| `u_rxfifo` | *(update after run)* | |
-| `u_spictrl` | *(update after run)* | |
+| `u_apb_spi` (IRQ FSMs) | **100.00%** (43/43) / **90.00%** (18/20) / **100.00%** (12/12) / 76.99% | **Complete** |
+| `u_axiregs` | **100.00%** (23/23) / **100.00%** (4/4) / n/a / 83.71% | **100%** |
+| `u_txfifo` | **100.00%** (29/29) / **94.74%** (18/19) / n/a / **96.67%** | **Complete** |
+| `u_rxfifo` | **100.00%** (29/29) / **94.74%** (18/19) / n/a / 25.56% | **Complete** (MISO static in Phase 2) |
+| `u_spictrl` | **97.47%** (77/79) / **100.00%** (17/17) / **92.86%** (26/28) / 79.69% | **100% reachable** (2 missed are dead `MODE` & `DUMMY else`) |

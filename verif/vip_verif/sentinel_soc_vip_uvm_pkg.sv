@@ -838,8 +838,11 @@ class soc_spi_qspi_cov_seq extends uvm_sequence #(obi_seq_item);
     end
   endtask
 
-  task exercise_instance(logic [31:0] base, logic [3:0] cs_default, string name);
+  task exercise_instance(logic [31:0] base, logic [3:0] cs_default, bit toggle_cs, string name);
     logic [31:0] st, rdata;
+    logic [3:0]  cs1 = toggle_cs ? 4'b0010 : cs_default;
+    logic [3:0]  cs2 = toggle_cs ? 4'b0100 : cs_default;
+    logic [3:0]  cs3 = toggle_cs ? 4'b1000 : cs_default;
     `uvm_info("SPI_COV", $sformatf("=== Exercising %s @ 0x%08h ===", name, base), UVM_LOW)
 
     // Fast SPI clock (CLKDIV=1) and clean FIFO reset
@@ -866,13 +869,14 @@ class soc_spi_qspi_cov_seq extends uvm_sequence #(obi_seq_item);
     run_xfer(base, cs_default, 4'h2, 0,  0, 32, 0, 0, 32'h0, 32'h0, 1, 0, {name,"_TX_ONLY"});
     run_xfer(base, cs_default, 4'h1, 0,  0, 32, 0, 0, 32'h0, 32'h0, 0, 1, {name,"_RX_ONLY"});
 
-    // 2. Quad-mode (qwr=4'h8, qrd=4'h4) + CS line toggle
-    run_xfer(base, 4'b0010, 4'h8, 8, 16, 64, 0, 4, 32'h3200_0000, 32'h0100_0000, 2, 0, {name,"_QWR_CAD"});
-    run_xfer(base, 4'b0100, 4'h4, 8, 16, 64, 4, 0, 32'h6B00_0000, 32'h0100_0000, 0, 2, {name,"_QRD_CAD"});
-    run_xfer(base, 4'b1000, 4'h8, 0,  0, 64, 0, 0, 32'h0, 32'h0, 2, 0, {name,"_QWR_DATA"});
+    // 2. Quad-mode (qwr=4'h8, qrd=4'h4) + CS line toggle (on QSPI)
+    run_xfer(base, cs1,        4'h8, 8, 16, 64, 0, 4, 32'h3200_0000, 32'h0100_0000, 2, 0, {name,"_QWR_CAD"});
+    run_xfer(base, cs2,        4'h4, 8, 16, 64, 4, 0, 32'h6B00_0000, 32'h0100_0000, 0, 2, {name,"_QRD_CAD"});
+    run_xfer(base, cs3,        4'h8, 0,  0, 64, 0, 0, 32'h0, 32'h0, 2, 0, {name,"_QWR_DATA"});
     run_xfer(base, cs_default, 4'h4, 0,  0, 64, 0, 0, 32'h0, 32'h0, 0, 2, {name,"_QRD_DATA"});
 
-    // 3. 10-deep TX/RX FIFO full, overflow, wraparound & swrst clear
+    // 3. 10-deep TX/RX FIFO full, overflow, backpressure (WAIT_FIFO / WAIT_FIFO_DONE),
+    //    TX underflow stall, wraparound & swrst clear
     wr(base + OFF_SPILEN, {16'd320, 2'b00, 6'd0, 2'b00, 6'd0});
     wr(base + OFF_SPIDUM, 32'h0);
     for (int i = 0; i < 11; i++) begin
@@ -881,8 +885,22 @@ class soc_spi_qspi_cov_seq extends uvm_sequence #(obi_seq_item);
     wr(base + OFF_STATUS, {20'h0, cs_default, 4'h0, 4'h8}); // QWR 10 words
     wait_idle(base, {name,"_TXFIFO_FULL"});
 
-    wr(base + OFF_SPILEN, {16'd320, 2'b00, 6'd0, 2'b00, 6'd0});
-    wr(base + OFF_STATUS, {20'h0, cs_default, 4'h0, 4'h4}); // QRD 10 words
+    // TX underflow stall: start 2-word TX with only 1 word in TXFIFO, then push 2nd word
+    wr(base + OFF_SPILEN, {16'd64, 2'b00, 6'd0, 2'b00, 6'd0});
+    wr(base + OFF_TXFIFO, 32'h1234_5678);
+    wr(base + OFF_STATUS, {20'h0, cs_default, 4'h0, 4'h8});
+    #3_000; // word 0 finishes -> spi_master_tx hits reg_done && !data_valid
+    wr(base + OFF_TXFIFO, 32'h9ABC_DEF0);
+    wait_idle(base, {name,"_TX_UNDERFLOW"});
+
+    // 12-word RX without draining -> word 10 stalls in WAIT_FIFO, pop 1 word ->
+    // word 11 finishes while full and stalls in WAIT_FIFO_DONE, pop 1 word -> IDLE
+    wr(base + OFF_SPILEN, {16'd384, 2'b00, 6'd0, 2'b00, 6'd0});
+    wr(base + OFF_STATUS, {20'h0, cs_default, 4'h0, 4'h4}); // QRD 12 words
+    #10_000; // RXFIFO fills to 10, word 10 stalls in WAIT_FIFO
+    rd(base + OFF_RXFIFO, rdata); // free 1 slot -> word 10 pushes, word 11 runs
+    #5_000;  // word 11 finishes while full -> stalls in WAIT_FIFO_DONE
+    rd(base + OFF_RXFIFO, rdata); // free 1 slot -> word 11 pushes -> IDLE
     wait_idle(base, {name,"_RXFIFO_FULL"});
     for (int i = 0; i < 10; i++) rd(base + OFF_RXFIFO, rdata);
 
@@ -914,9 +932,9 @@ class soc_spi_qspi_cov_seq extends uvm_sequence #(obi_seq_item);
   endtask
 
   task body();
-    exercise_instance(QSPI_BASE, 4'b0001, "QSPI");
-    // Use CS1 on SPI2 so u_spi_if.cs[0] stays idle (avoids disturbing mBits SPI AVIP on CS0)
-    exercise_instance(SPI2_BASE, 4'b0010, "SPI2");
+    exercise_instance(QSPI_BASE, 4'b0001, 1'b1, "QSPI");
+    // Use CS0 on SPI2 so u_spi_if.cs[0] goes low during transfers (satisfies SpiSlaveAssertions)
+    exercise_instance(SPI2_BASE, 4'b0001, 1'b0, "SPI2");
   endtask
 endclass
 

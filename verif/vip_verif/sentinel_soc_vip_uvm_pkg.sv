@@ -226,31 +226,39 @@ package sentinel_soc_vip_uvm_pkg;
       finish_item(item);
 
       // -----------------------------------------------------------------
-      // Now blast the payload
+      // Now blast the payload (ASCII string + 0xAA/0x55 so tx_data_i[7]
+      // toggles 0->1->0 through the 8N1 AVIP path)
       // -----------------------------------------------------------------
       `uvm_info("SEQ", "Blasting payload into UART TX Register...", UVM_LOW)
 
-      foreach(payload[i]) begin
-        start_item(item);
-        item.addr = 32'h1050_3000; // Correct UART TXDATA Base
-        item.data = {24'h0, payload[i]}; // Write 1 byte
-        item.we = 1;
-        item.be = 4'h1; // Byte enable
-        finish_item(item);
-        #2100000;
+      begin
+        logic [7:0] tx_bytes[$];
+        foreach (payload[i]) tx_bytes.push_back(payload[i]);
+        tx_bytes.push_back(8'hAA);
+        tx_bytes.push_back(8'h55);
 
-        // Register write completed — this byte is now the "ground truth"
-        // expected transmission. Push it straight into the scoreboard's
-        // TX fifo so compareTxRx() can pair it against whatever the RX
-        // monitor decodes off the real DUT uart_tx_o pin.
-        if (uart_scoreboard != null) begin
-          UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
-          exp_tx.transmissionData = payload[i];
-          exp_tx.parity       = 1'b0;
-          exp_tx.parityError  = 1'b0;
-          exp_tx.framingError = 1'b0;
-          exp_tx.breakingError = 1'b0;
-          uart_scoreboard.uartScoreboardTxAnalysisExport.write(exp_tx);
+        foreach (tx_bytes[i]) begin
+          start_item(item);
+          item.addr = 32'h1050_3000; // Correct UART TXDATA Base
+          item.data = {24'h0, tx_bytes[i]}; // Write 1 byte
+          item.we = 1;
+          item.be = 4'h1; // Byte enable
+          finish_item(item);
+          #2100000;
+
+          // Register write completed — this byte is now the "ground truth"
+          // expected transmission. Push it straight into the scoreboard's
+          // TX fifo so compareTxRx() can pair it against whatever the RX
+          // monitor decodes off the real DUT uart_tx_o pin.
+          if (uart_scoreboard != null) begin
+            UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
+            exp_tx.transmissionData = tx_bytes[i];
+            exp_tx.parity       = 1'b0;
+            exp_tx.parityError  = 1'b0;
+            exp_tx.framingError = 1'b0;
+            exp_tx.breakingError = 1'b0;
+            uart_scoreboard.uartScoreboardTxAnalysisExport.write(exp_tx);
+          end
         end
       end
 

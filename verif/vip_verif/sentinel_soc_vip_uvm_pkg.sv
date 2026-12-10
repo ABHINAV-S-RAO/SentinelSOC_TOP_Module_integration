@@ -227,22 +227,84 @@ package sentinel_soc_vip_uvm_pkg;
 
       // -----------------------------------------------------------------
       // Now blast the payload:
-      //  1) Burst-write 17 bytes back-to-back ("Hello mBits VIP!" + 0xAA)
-      //     so byte 0 shifts in uart_tx and bytes 1..16 fill all 16 entries
-      //     of uart_tx_fifo_i (full=1), plus 1 overflow write (0xFF, dropped
-      //     by the full FIFO, not pushed to scoreboard) to cover valid_i&&!full.
-      //  2) Wait for 1 slot to free, send 0x55, wait for TX idle (LSR[6]=1).
-      //  3) Switch LCR to 8-bit + even parity + 2 stop bits (0x0F) and send
-      //     0x01 (even parity bit = 1, so on-wire [0][0x01][1][1][1] is also
-      //     a valid 8N1 0x01 + idle for the mBits 8N1 AVIP monitor/assertions).
+      //  1) Use 2 stop bits (LCR=0x07) for 'H' + 'e' so there is an extra
+      //     idle bit-time for the 8N1 mBits AVIP monitor while we burst-fill
+      //     the 16-deep TX FIFO ('e' + 15 dummy bytes + 1 overflow write) to
+      //     hit full=1, valid_i&&!full, and ready_i&&valid_o&&full, then flush
+      //     the 15 dummy bytes with FCR[2]=1 while 'e' is shifting out.
+      //  2) Send the rest of the payload ("llo mBits VIP!" + 0xAA + 0x55) in
+      //     8N1 with 2.1 ms pacing so UartRxMonitorBfm/Assertions stay synced.
+      //  3) Send 0x01 with LCR=0x0F (8-bit + even parity + 2 stop bits; even
+      //     parity of 0x01 is 1 -> valid 8N1 stop bit) to hit uart_tx PARITY
+      //     and STOP_BIT_LAST (100% FSM).
       // -----------------------------------------------------------------
-      `uvm_info("SEQ", "Burst-writing payload into UART TX FIFO...", UVM_LOW)
+      `uvm_info("SEQ", "Sending UART TX FIFO-full burst + paced payload...", UVM_LOW)
 
       begin
         logic [7:0] tx_bytes[$];
-        logic [31:0] lsr;
-        foreach (payload[i]) tx_bytes.push_back(payload[i]); // 16 bytes
-        tx_bytes.push_back(8'hAA);                           // 17th byte -> fills 16-deep TX FIFO
+
+        // 1. 2 stop bits for 'H' + 'e' during TX FIFO full test
+        start_item(item);
+        item.addr = 32'h1050_3000 + 32'h0C; // LCR = 8-bit, 2 stop bits, no parity
+        item.data = 32'h0000_0007;
+        item.we = 1; item.be = 4'h1;
+        finish_item(item);
+
+        // Byte 0 ('H'): enters uart_tx immediately (11 bits = ~1.146 ms at 9600 baud)
+        start_item(item);
+        item.addr = 32'h1050_3000; item.data = {24'h0, payload[0]}; item.we = 1; item.be = 4'h1;
+        finish_item(item);
+        if (uart_scoreboard != null) begin
+          UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
+          exp_tx.transmissionData = payload[0];
+          exp_tx.parity = 1'b0; exp_tx.parityError = 1'b0; exp_tx.framingError = 1'b0; exp_tx.breakingError = 1'b0;
+          uart_scoreboard.uartScoreboardTxAnalysisExport.write(exp_tx);
+        end
+
+        // Burst-fill all 16 TX FIFO entries ('e' at head + 15 dummy bytes) + 1 overflow write
+        start_item(item);
+        item.addr = 32'h1050_3000; item.data = {24'h0, payload[1]}; item.we = 1; item.be = 4'h1;
+        finish_item(item);
+        for (int k = 0; k < 15; k++) begin
+          start_item(item);
+          item.addr = 32'h1050_3000; item.data = 32'h0000_0000; item.we = 1; item.be = 4'h1;
+          finish_item(item);
+        end
+        // 17th FIFO write while full=1 (dropped by RTL; covers valid_i && !full == 0)
+        start_item(item);
+        item.addr = 32'h1050_3000; item.data = 32'h0000_00FF; item.we = 1; item.be = 4'h1;
+        finish_item(item);
+
+        // Wait 1.35 ms: 'H' finishes at ~1.146 ms, uart_tx pops 'e' while full=1
+        // (covers ready_i && valid_o && full) and starts shifting 'e'
+        #1_350_000;
+        if (uart_scoreboard != null) begin
+          UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
+          exp_tx.transmissionData = payload[1];
+          exp_tx.parity = 1'b0; exp_tx.parityError = 1'b0; exp_tx.framingError = 1'b0; exp_tx.breakingError = 1'b0;
+          uart_scoreboard.uartScoreboardTxAnalysisExport.write(exp_tx);
+        end
+
+        // Flush the 15 dummy bytes from TX FIFO while 'e' is shifting out
+        start_item(item);
+        item.addr = 32'h1050_3000 + 32'h08; // FCR[2] = TX FIFO clear
+        item.data = 32'h0000_0004;
+        item.we = 1; item.be = 4'h1;
+        finish_item(item);
+
+        // Wait for 'e' to finish shifting out cleanly
+        #2_100_000;
+
+        // 2. Restore 8N1 and send remaining bytes with safe 2.1 ms AVIP pacing
+        start_item(item);
+        item.addr = 32'h1050_3000 + 32'h0C; // LCR = 8N1
+        item.data = 32'h0000_0003;
+        item.we = 1; item.be = 4'h1;
+        finish_item(item);
+
+        for (int i = 2; i < payload.len(); i++) tx_bytes.push_back(payload[i]);
+        tx_bytes.push_back(8'hAA);
+        tx_bytes.push_back(8'h55);
 
         foreach (tx_bytes[i]) begin
           start_item(item);
@@ -250,6 +312,7 @@ package sentinel_soc_vip_uvm_pkg;
           item.data = {24'h0, tx_bytes[i]};
           item.we = 1; item.be = 4'h1;
           finish_item(item);
+          #2_100_000;
 
           if (uart_scoreboard != null) begin
             UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
@@ -262,47 +325,11 @@ package sentinel_soc_vip_uvm_pkg;
           end
         end
 
-        // Overflow write while TX FIFO is full (dropped by RTL; not sent to scoreboard)
+        // 3. Send 0x01 with even parity + 2 stop bits (LCR = 0x0F) to hit
+        //    uart_tx PARITY and STOP_BIT_LAST FSM states & transitions
         start_item(item);
-        item.addr = 32'h1050_3000;
-        item.data = 32'h0000_00FF;
-        item.we = 1; item.be = 4'h1;
-        finish_item(item);
-
-        // Wait ~1.2 ms for byte 0 to finish (hits ready_i && valid_o && full) and free a slot
-        #1_200_000;
-
-        // Send 0x55 (closes alternating bit toggles on tx_data_i)
-        start_item(item);
-        item.addr = 32'h1050_3000;
-        item.data = 32'h0000_0055;
-        item.we = 1; item.be = 4'h1;
-        finish_item(item);
-        if (uart_scoreboard != null) begin
-          UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
-          exp_tx.transmissionData = 8'h55;
-          exp_tx.parity        = 1'b0;
-          exp_tx.parityError   = 1'b0;
-          exp_tx.framingError  = 1'b0;
-          exp_tx.breakingError = 1'b0;
-          uart_scoreboard.uartScoreboardTxAnalysisExport.write(exp_tx);
-        end
-
-        // Wait until all 18 8N1 bytes finish shifting out (LSR[6] = TX empty & idle)
-        do begin
-          #200_000;
-          start_item(item);
-          item.addr = 32'h1050_3000 + 32'h14; // LSR
-          item.data = 32'h0; item.we = 0; item.be = 4'hF;
-          finish_item(item);
-          lsr = item.data;
-        end while (!lsr[6]);
-
-        // Send 0x01 with even parity + 2 stop bits (LCR = 0x0F) to hit
-        // uart_tx PARITY and STOP_BIT_LAST FSM states & transitions
-        start_item(item);
-        item.addr = 32'h1050_3000 + 32'h0C; // LCR
-        item.data = 32'h0000_000F;          // 8-bit, 2 stop bits, parity enabled
+        item.addr = 32'h1050_3000 + 32'h0C; // LCR = 8-bit, 2 stop bits, parity enabled
+        item.data = 32'h0000_000F;
         item.we = 1; item.be = 4'h1;
         finish_item(item);
 
@@ -311,6 +338,7 @@ package sentinel_soc_vip_uvm_pkg;
         item.data = 32'h0000_0001;          // odd popcount -> even parity bit = 1
         item.we = 1; item.be = 4'h1;
         finish_item(item);
+        #2_100_000;
         if (uart_scoreboard != null) begin
           UartTxTransaction exp_tx = UartTxTransaction::type_id::create("exp_tx");
           exp_tx.transmissionData = 8'h01;

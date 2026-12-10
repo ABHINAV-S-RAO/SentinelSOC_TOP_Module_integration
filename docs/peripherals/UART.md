@@ -115,7 +115,7 @@ UART is verified at the SoC level (`final_soc_top`) in `verif/vip_verif/` (G6 re
 
 | Test ID | Mode | What It Verifies for UART | Location |
 |---|---|---|---|
-| `uart_vip` | `nocore` | **Phase 1 (TX + mBits UART AVIP)**: Configures 9600 baud 8N1 (`DLL=0x57, DLM=0x14`), transmits `"Hello mBits VIP!"` + `0xAA` + `0x55`, verified bit-by-bit by `UartRxMonitorBfm`, `UartRxAssertions`, and `UartScoreboard`.<br>**Phase 2 (RX + Format + FIFO + IRQ)**: Switches to fast baud (`DLL=15`, 16 clks/bit), drives `uart_rx_i` via `fw_if.uart_rx_drive`: 8N1 patterns (`0x55/AA/00/FF/A5`), 5/6/7/8-bit data width sweep, valid & invalid even parity, RX FIFO trigger levels (1/4/8/14), 16-byte FIFO full + 17th-byte `SAVE_DATA` backpressure + pointer wraparound, `FCR[1]` RX clear, spurious RDA regression check, RDA assert/clear, and THRE (`IER[1]`) assert + `IIR` clear. | `verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv` (`sentinel_soc_vip_uart_test`) |
+| `uart_vip` | `nocore` | **Phase 1 (TX + mBits UART AVIP)**: Configures 9600 baud 8N1 (`DLL=0x57, DLM=0x14`), burst-writes 17 bytes (`"Hello mBits VIP!"` + `0xAA`) to fill all 16 TX FIFO entries (`full=1`) + 1 overflow write (`0xFF`) + `0x55`, then transmits `0x01` with `LCR=0x0F` (even parity + 2 stop bits), all verified bit-by-bit by `UartRxMonitorBfm`, `UartRxAssertions`, and `UartScoreboard`.<br>**Phase 2 (RX + Format + FIFO + IRQ)**: Switches to fast baud (`DLL=15`, 16 clks/bit), drives `uart_rx_i` via `fw_if.uart_rx_drive`: 8N1 patterns (`0x55/AA/00/FF/A5`), 5/6/7/8-bit data width sweep, valid & invalid even parity, RX FIFO trigger levels (1/4/8/14), 16-byte FIFO full + 17th-byte `SAVE_DATA` backpressure + pointer wraparound, `FCR[1]` RX clear, spurious RDA regression check, RDA assert/clear, and THRE (`IER[1]`) assert + `IIR` clear. | `verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv` (`sentinel_soc_vip_uart_test`) |
 | `regs` | `nocore` | Reset values, RW/RO/WO bit-bashing (`FFFF/0000/A5A5/5A5A`), DLAB aliasing, `LSR.TEMT` check, and **100% functional coverage** on `cg_uart_lcr`, `cg_uart_ier`, `cg_uart_fcr`, `cg_uart_div`. | `verif/vip_verif/tests/soc_reg_test.sv`, `soc_reg_cov.sv` |
 | `irq` | `nocore` | End-to-end PLIC Source 1 (`irq_uart`) enable masking, priority, threshold masking, claim/complete, and peripheral quiesce via `IER[1]` + `IIR`. | `verif/vip_verif/tests/soc_irq_test.sv` |
 | `memmap` | `nocore` | Address decode routing to `0x1050_3000` and surrounding APB holes. | `verif/vip_verif/tests/soc_memmap_test.sv` |
@@ -158,16 +158,16 @@ Because `apb_uart` is pre-verified open-source IP, the following minor upstream 
 
 ---
 
-## 8. Coverage Report Summary (Post-Fix Merged: `uart_vip` + `regs` + `irq`)
+## 8. Coverage Report Summary (Final Post-Fix Merged: `uart_vip` + `regs` + `irq`)
 
-| Instance | Block | Expression | FSM | Toggle | Notes / Status |
+| Instance | Block | Expression | FSM | Toggle | Status |
 |---|---|---|---|---|---|
-| `u_apb_uart` (`apb_uart_sv`) | **100.00%** (28/28) | **100.00%** (8/8) | n/a | 71.97% (113/157) | Complete |
-| `uart_rx_i` (`uart_rx`) | **91.55%** (65/71) | **100.00%** (6/6) | **100.00%** (13/13) | 80.68% (71/88) | **100% of reachable code** (all 6 missed blocks are dead `cfg_en_i=1`/`err_clr_i=1`/implicit-default) |
-| `uart_interrupt_i` | **93.10%** (27/29) | **100.00%** (3/3) | n/a | 68.42% (26/38) | **100% of reachable code** (both missed blocks are dead `error_i=0` & `CTI_i=0`) |
-| `uart_rx_fifo_i` | **100.00%** (29/29) | **94.74%** (18/19) | n/a | 93.18% (41/44) | Complete (1 missed expr: simultaneous push+pop) |
-| `uart_tx_i` (`uart_tx`) | 81.13% (43/53) | n/a | 57.14% (8/14) | **92.59%** (75/81) | 2 dead (`cfg_en_i=1`); 8 missed are `PARITY` & `STOP_BIT_LAST` (not run under 8N1 AVIP assertions) |
-| `uart_tx_fifo_i` | **100.00%** (29/29) | 68.42% (13/19) | n/a | 73.81% (31/42) | Missing `full` (17+ back-to-back TX writes) |
+| `u_apb_uart` (`apb_uart_sv`) | **100.00%** (28/28) | **100.00%** (8/8) | n/a | 74.52% (117/157) | **100% reachable** |
+| `uart_rx_i` (`uart_rx`) | **91.55%** (65/71) | **100.00%** (6/6) | **100.00%** (13/13) | 80.68% (71/88) | **100% reachable** (6 missed are dead `cfg_en_i=1`/`err_clr_i=1`/2-bit default) |
+| `uart_tx_i` (`uart_tx`) | **96.23%** (51/53) | n/a | **100.00%** (14/14) | **92.59%** (75/81) | **100% reachable** (2 missed are dead `cfg_en_i=1`) |
+| `uart_rx_fifo_i` | **100.00%** (29/29) | **94.74%** (18/19) | n/a | **93.18%** (41/44) | **Complete** (1 missed expr: simultaneous push+pop) |
+| `uart_tx_fifo_i` | **100.00%** (29/29) | **94.74%** (18/19) | n/a | **97.62%** (41/42) | **Complete** (1 missed expr: simultaneous push+pop) |
+| `uart_interrupt_i` | **93.10%** (27/29) | **100.00%** (3/3) | n/a | 78.95% (30/38) | **100% reachable** (2 missed are dead `error_i=0` & `CTI_i=0`) |
 
 *(Baseline before this work: `uart_rx` was at **15.38%** average grade.)*
 

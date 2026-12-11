@@ -931,7 +931,118 @@ class soc_spi_qspi_cov_seq extends uvm_sequence #(obi_seq_item);
     `uvm_info("SPI_COV", $sformatf("=== Finished %s ===", name), UVM_LOW)
   endtask
 
+  function automatic logic [31:0] expected_flash_word(int addr);
+    // Matches qspi_flash_bfm preload: flash_mem[i] = 8'hA0 ^ i[7:0], MSB-first
+    return {8'hA0 ^ addr[7:0],
+            8'hA0 ^ (addr[7:0] + 8'd1),
+            8'hA0 ^ (addr[7:0] + 8'd2),
+            8'hA0 ^ (addr[7:0] + 8'd3)};
+  endfunction
+
+  task check_qspi_tx_capture(logic [7:0] exp_cmd, logic [31:0] exp_addr,
+                             int n_words, logic [31:0] exp_w0, logic [31:0] exp_w1, string tag);
+    uvm_hdl_data_t v_cmd, v_adr, v_w0, v_w1;
+    if (uvm_hdl_read("sentinel_soc_vip_uvm_top.u_qspi_bfm.cap_cmd", v_cmd)) begin
+      if (v_cmd[7:0] !== exp_cmd)
+        `uvm_error("QSPI_CHK", $sformatf("[%s] CMD mismatch: got 0x%02h, exp 0x%02h", tag, v_cmd[7:0], exp_cmd))
+    end
+    if (uvm_hdl_read("sentinel_soc_vip_uvm_top.u_qspi_bfm.cap_addr", v_adr)) begin
+      if (v_adr[15:0] !== exp_addr[15:0])
+        `uvm_error("QSPI_CHK", $sformatf("[%s] ADDR mismatch: got 0x%04h, exp 0x%04h", tag, v_adr[15:0], exp_addr[15:0]))
+    end
+    if (n_words >= 1 && uvm_hdl_read("sentinel_soc_vip_uvm_top.u_qspi_bfm.cap_tx_word0", v_w0)) begin
+      if (v_w0[31:0] !== exp_w0)
+        `uvm_error("QSPI_CHK", $sformatf("[%s] TX word0 mismatch: got 0x%08h, exp 0x%08h", tag, v_w0[31:0], exp_w0))
+      else
+        `uvm_info("QSPI_CHK", $sformatf("[%s] TX word0 PASS: 0x%08h", tag, v_w0[31:0]), UVM_LOW)
+    end
+    if (n_words >= 2 && uvm_hdl_read("sentinel_soc_vip_uvm_top.u_qspi_bfm.cap_tx_word1", v_w1)) begin
+      if (v_w1[31:0] !== exp_w1)
+        `uvm_error("QSPI_CHK", $sformatf("[%s] TX word1 mismatch: got 0x%08h, exp 0x%08h", tag, v_w1[31:0], exp_w1))
+      else
+        `uvm_info("QSPI_CHK", $sformatf("[%s] TX word1 PASS: 0x%08h", tag, v_w1[31:0]), UVM_LOW)
+    end
+  endtask
+
+  task check_qspi_data_integrity();
+    logic [31:0] rdata0, rdata1;
+    logic [31:0] exp0, exp1;
+    `uvm_info("QSPI_CHK", "=== QSPI Data Integrity Checks (STD/QUAD RX & TX + Dummy) ===", UVM_LOW)
+
+    wr(QSPI_BASE + OFF_CLKDIV, 32'h0000_0001);
+    wr(QSPI_BASE + OFF_STATUS, 32'h0000_0010); // swrst
+
+    // 1. Standard Read (0x03, 16-bit addr 0x0020, 0 dummy, 32-bit RX)
+    wr(QSPI_BASE + OFF_SPICMD, 32'h0300_0000);
+    wr(QSPI_BASE + OFF_SPIADR, 32'h0020_0000);
+    wr(QSPI_BASE + OFF_SPILEN, {16'd32, 2'b00, 6'd16, 2'b00, 6'd8});
+    wr(QSPI_BASE + OFF_SPIDUM, 32'h0000_0000);
+    wr(QSPI_BASE + OFF_STATUS, 32'h0000_0101); // CS0 + spi_rd
+    wait_idle(QSPI_BASE, "QSPI_CHK_STD_RD");
+    rd(QSPI_BASE + OFF_RXFIFO, rdata0);
+    exp0 = expected_flash_word(16'h0020);
+    if (rdata0 !== exp0)
+      `uvm_error("QSPI_CHK", $sformatf("[STD_RD] RX mismatch: got 0x%08h, exp 0x%08h", rdata0, exp0))
+    else
+      `uvm_info("QSPI_CHK", $sformatf("[STD_RD] RX PASS: 0x%08h", rdata0), UVM_LOW)
+    check_qspi_tx_capture(8'h03, 32'h0020, 0, 32'h0, 32'h0, "STD_RD");
+
+    // 2. Standard Fast Read with 4 dummy cycles (0x0B, addr 0x0010, 4 dummy, 32-bit RX)
+    wr(QSPI_BASE + OFF_SPICMD, 32'h0B00_0000);
+    wr(QSPI_BASE + OFF_SPIADR, 32'h0010_0000);
+    wr(QSPI_BASE + OFF_SPILEN, {16'd32, 2'b00, 6'd16, 2'b00, 6'd8});
+    wr(QSPI_BASE + OFF_SPIDUM, 32'h0000_0004);
+    wr(QSPI_BASE + OFF_STATUS, 32'h0000_0101); // CS0 + spi_rd
+    wait_idle(QSPI_BASE, "QSPI_CHK_FAST_RD");
+    rd(QSPI_BASE + OFF_RXFIFO, rdata0);
+    exp0 = expected_flash_word(16'h0010);
+    if (rdata0 !== exp0)
+      `uvm_error("QSPI_CHK", $sformatf("[FAST_RD_DUM4] RX mismatch: got 0x%08h, exp 0x%08h", rdata0, exp0))
+    else
+      `uvm_info("QSPI_CHK", $sformatf("[FAST_RD_DUM4] RX PASS: 0x%08h", rdata0), UVM_LOW)
+    check_qspi_tx_capture(8'h0B, 32'h0010, 0, 32'h0, 32'h0, "FAST_RD_DUM4");
+
+    // 3. Quad Read with 4 dummy cycles (0x6B, addr 0x0100, 4 dummy, 64-bit RX)
+    wr(QSPI_BASE + OFF_SPICMD, 32'h6B00_0000);
+    wr(QSPI_BASE + OFF_SPIADR, 32'h0100_0000);
+    wr(QSPI_BASE + OFF_SPILEN, {16'd64, 2'b00, 6'd16, 2'b00, 6'd8});
+    wr(QSPI_BASE + OFF_SPIDUM, 32'h0000_0004);
+    wr(QSPI_BASE + OFF_STATUS, 32'h0000_0104); // CS0 + spi_qrd
+    wait_idle(QSPI_BASE, "QSPI_CHK_QUAD_RD");
+    rd(QSPI_BASE + OFF_RXFIFO, rdata0);
+    rd(QSPI_BASE + OFF_RXFIFO, rdata1);
+    exp0 = expected_flash_word(16'h0100);
+    exp1 = expected_flash_word(16'h0104);
+    if (rdata0 !== exp0 || rdata1 !== exp1)
+      `uvm_error("QSPI_CHK", $sformatf("[QUAD_RD_DUM4] RX mismatch: got {0x%08h,0x%08h}, exp {0x%08h,0x%08h}", rdata0, rdata1, exp0, exp1))
+    else
+      `uvm_info("QSPI_CHK", $sformatf("[QUAD_RD_DUM4] RX PASS: {0x%08h, 0x%08h}", rdata0, rdata1), UVM_LOW)
+    check_qspi_tx_capture(8'h6B, 32'h0100, 0, 32'h0, 32'h0, "QUAD_RD_DUM4");
+
+    // 4. Standard Write (0x02, addr 0x0040, 0 dummy, 32-bit TX) -> verify captured on sdo0
+    wr(QSPI_BASE + OFF_SPICMD, 32'h0200_0000);
+    wr(QSPI_BASE + OFF_SPIADR, 32'h0040_0000);
+    wr(QSPI_BASE + OFF_SPILEN, {16'd32, 2'b00, 6'd16, 2'b00, 6'd8});
+    wr(QSPI_BASE + OFF_SPIDUM, 32'h0000_0000);
+    wr(QSPI_BASE + OFF_TXFIFO, 32'hCAFE_BABE);
+    wr(QSPI_BASE + OFF_STATUS, 32'h0000_0102); // CS0 + spi_wr
+    wait_idle(QSPI_BASE, "QSPI_CHK_STD_WR");
+    check_qspi_tx_capture(8'h02, 32'h0040, 1, 32'hCAFE_BABE, 32'h0, "STD_WR");
+
+    // 5. Quad Write with 4 dummy cycles (0x32, addr 0x0080, 4 dummy, 64-bit TX) -> verify on sdo3..0
+    wr(QSPI_BASE + OFF_SPICMD, 32'h3200_0000);
+    wr(QSPI_BASE + OFF_SPIADR, 32'h0080_0000);
+    wr(QSPI_BASE + OFF_SPILEN, {16'd64, 2'b00, 6'd16, 2'b00, 6'd8});
+    wr(QSPI_BASE + OFF_SPIDUM, 32'h0004_0000);
+    wr(QSPI_BASE + OFF_TXFIFO, 32'hA5A5_1234);
+    wr(QSPI_BASE + OFF_TXFIFO, 32'h5A5A_5678);
+    wr(QSPI_BASE + OFF_STATUS, 32'h0000_0108); // CS0 + spi_qwr
+    wait_idle(QSPI_BASE, "QSPI_CHK_QUAD_WR");
+    check_qspi_tx_capture(8'h32, 32'h0080, 2, 32'hA5A5_1234, 32'h5A5A_5678, "QUAD_WR_DUM4");
+  endtask
+
   task body();
+    check_qspi_data_integrity();
     exercise_instance(QSPI_BASE, 4'b0001, 1'b1, "QSPI");
     // Use CS0 on SPI2 so u_spi_if.cs[0] goes low during transfers (satisfies SpiSlaveAssertions)
     exercise_instance(SPI2_BASE, 4'b0001, 1'b0, "SPI2");

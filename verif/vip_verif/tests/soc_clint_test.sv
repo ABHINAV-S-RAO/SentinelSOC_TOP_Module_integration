@@ -407,10 +407,10 @@ class soc_clint_seq extends uvm_sequence #(obi_seq_item);
       bus(a, 1'b0, 4'hF, 32'h0, rdata, err);
       check(err === 1'b1 && rdata === 32'h0,
             $sformatf("Unmapped R %08h: err=%b (exp 1) rdata=%08h (exp 0)", a, err, rdata));
-      // Write unmapped
+      // Write unmapped (obi_driver keeps wdata in req.data on writes, so check err only)
       bus(a, 1'b1, 4'hF, 32'hBAD0_C0DE, rdata, err);
-      check(err === 1'b1 && rdata === 32'h0,
-            $sformatf("Unmapped W %08h: err=%b (exp 1) rdata=%08h (exp 0)", a, err, rdata));
+      check(err === 1'b1,
+            $sformatf("Unmapped W %08h: err=%b (exp 1)", a, err));
     end
 
     // Verify mapped registers were NOT corrupted

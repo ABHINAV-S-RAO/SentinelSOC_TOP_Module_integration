@@ -542,15 +542,12 @@ module dm_mem #(
   always_ff @(posedge clk_i or negedge rst_ni) begin : p_regs
     if (!rst_ni) begin
       cmd_hartsel_q <= '0;
-    end else begin
-      cmd_hartsel_q <= cmd_hartsel_d;
-    end
-    if (!rst_ni) begin
       fwd_rom_q       <= 1'b0;
       rdata_q         <= '0;
       state_q         <= Idle;
       word_enable32_q <= 1'b0;
     end else begin
+      cmd_hartsel_q   <= cmd_hartsel_d;
       fwd_rom_q       <= fwd_rom_d;
       rdata_q         <= rdata_d;
       state_q         <= state_d;

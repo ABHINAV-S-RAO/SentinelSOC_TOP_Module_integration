@@ -40,6 +40,7 @@ always_comb begin
   cc_o = '0;
   cc_we_o = '0;
   cc_re_o = '0;
+  ip_re_o = '0;
   if (req_i.valid) begin
     if (req_i.write) begin
       unique case(req_i.addr)

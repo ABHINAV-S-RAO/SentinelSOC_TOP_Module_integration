@@ -1,0 +1,9 @@
+set PDK_DIR /home/ed25519/project/pdk/nangate45/OpenROAD-flow-scripts/flow/platforms/nangate45
+set SDC     /home/ed25519/project/SentinelSOC_TOP_Module_integration/pd/syn/out/final_soc_top_mapped_pnr.sdc
+
+create_library_set   -name lib_typ   -timing [list $PDK_DIR/lib/NangateOpenCellLibrary_typical.lib]
+create_rc_corner     -name rc_typ    -T 25
+create_delay_corner  -name delay_typ -library_set lib_typ -rc_corner rc_typ
+create_constraint_mode -name mode_func -sdc_files [list $SDC]
+create_analysis_view -name view_typ  -constraint_mode mode_func -delay_corner delay_typ
+set_analysis_view -setup [list view_typ] -hold [list view_typ]

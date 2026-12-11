@@ -30,15 +30,17 @@ module top_ed25519 (
     logic         x_sign; 
     logic final_we;
     logic [4:0] final_dest_sel;
+    logic       fsm_idle;      // from master_fsm (replaces hierarchical u_fsm.state)
 
     // Allow host to write only when FSM is IDLE
-    assign final_we = (u_fsm.state == 6'd0) ? ext_we : reg_we; 
-    assign final_dest_sel = (u_fsm.state == 6'd0) ? ext_dest_sel : dest_sel;
+    assign final_we = fsm_idle ? ext_we : reg_we; 
+    assign final_dest_sel = fsm_idle ? ext_dest_sel : dest_sel;
     // --- The Master Orchestrator ---
     master_fsm u_fsm (
         .clk                (clk),
         .rst_n              (rst_n),
         .start_verify       (start_verify),
+        .fsm_idle           (fsm_idle),
         .verify_done        (verify_done),
         .signature_valid    (signature_valid),
         .start_seq          (start_seq),

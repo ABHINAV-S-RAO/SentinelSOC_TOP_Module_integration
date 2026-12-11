@@ -52,3 +52,21 @@ INCA_libs/
 
 # Archives
 *.tar.gz
+
+# Physical design (Genus / Innovus) outputs
+pd/**/out/
+pd/**/db/
+pd/**/rpt/
+pd/**/fv/
+pd/**/timingReports/
+pd/**/*.log*
+pd/**/*.cmd*
+pd/**/*.nohup
+pd/**/*.rpt
+pd/**/*.antenna.lef
+pd/**/ccopt.spec
+pd/**/streamOut.map
+pd/**/.rs_*.tstamp
+pd/step*_*.txt
+*.gds
+*.sdf

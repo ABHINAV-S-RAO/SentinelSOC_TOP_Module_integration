@@ -2,6 +2,7 @@ module master_fsm (
     input  logic         clk,
     input  logic         rst_n,
     input  logic         start_verify,
+    output logic         fsm_idle,        // 1 = FSM in ST_IDLE (host may write the reg file)
     
     // Status to Top-Level
     output logic         verify_done,
@@ -70,6 +71,7 @@ module master_fsm (
     } state_t;
 
     state_t state, next_state, return_state;
+    assign fsm_idle = (state == ST_IDLE);
 
     // --- Internal Shadow Registers ---
     logic [255:0] scalar_reg;

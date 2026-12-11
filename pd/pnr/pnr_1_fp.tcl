@@ -1,5 +1,5 @@
 set PDK_DIR /home/ed25519/project/pdk/nangate45/OpenROAD-flow-scripts/flow/platforms/nangate45
-set SYN     /home/ed25519/project/SentinelSOC_TOP_Module_integration/pd/syn/out
+set SYN     /home/ed25519/project/SentinelSoC_va/pd/syn/out
 
 set init_verilog   $SYN/final_soc_top_netlist_pnr.v
 set init_top_cell  final_soc_top

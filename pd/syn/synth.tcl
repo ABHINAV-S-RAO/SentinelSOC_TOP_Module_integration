@@ -1,4 +1,4 @@
-set REPO    /home/ed25519/project/SentinelSOC_TOP_Module_integration
+set REPO    /home/ed25519/project/SentinelSoC_va
 set PDK_DIR /home/ed25519/project/pdk/nangate45/OpenROAD-flow-scripts/flow/platforms/nangate45
 set TOP     final_soc_top
 file mkdir rpt out

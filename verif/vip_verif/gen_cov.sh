@@ -39,8 +39,8 @@ MERGED="$PWD/cov_work/g6_merged"
 imc -exec /dev/stdin << IMC_EOF
 merge $RUNS -out $MERGED -overwrite -initial_model union_all
 load -run $MERGED
-report -summary -metrics block:expression:fsm:toggle -inst final_soc_top.${INST} final_soc_top.${INST}.* -out ${TMP_DIR}/cov_report.txt
-report -detail -metrics block:expression:fsm -uncovered -inst final_soc_top.${INST} final_soc_top.${INST}.* -out ${TMP_DIR}/cov_detail.txt
+report -summary -metrics block:expression:fsm:toggle -inst final_soc_top.${INST} final_soc_top.${INST}.* final_soc_top.${INST}.*.* -out ${TMP_DIR}/cov_report.txt
+report -detail -metrics block:expression:fsm -uncovered -inst final_soc_top.${INST} final_soc_top.${INST}.* final_soc_top.${INST}.*.* -out ${TMP_DIR}/cov_detail.txt
 report_metrics -out ${TMP_DIR}/html -metrics all -detail
 IMC_EOF
 

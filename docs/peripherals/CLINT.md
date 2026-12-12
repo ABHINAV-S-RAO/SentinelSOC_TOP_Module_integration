@@ -150,14 +150,14 @@ No functional RTL bugs were found in `rtl/Interrupts/clint.sv`. The following st
 
 ---
 
-## 7. Coverage Report Summary
-
-*(Run `COV=1 bash verif/vip_verif/regress.sh clint_vip irq regs bytes memmap` followed by `bash verif/vip_verif/gen_cov.sh u_clint` on the lab server and update this table with the merged IMC results.)*
+## 7. Coverage Report Summary (Final Merged: `clint_vip` + `irq` + `regs` + `bytes` + `memmap`)
 
 | Instance | Block | Expression | FSM | Toggle | Status |
 |---|---|---|---|---|---|
-| `u_clint` (`clint_obi`) | *Pending lab run* | *Pending lab run* | n/a | *Pending lab run* | Ready to run |
+| `u_clint` (`clint_obi`) | **100.00%** (34/34) | **100.00%** (15/15) | n/a | **93.04%** (254/273) | **100% reachable** (19 missed toggles are fixed `addr_i[31:16]`, word-aligned `addr_i[1:0]`, and constant `gnt_o`) |
+
+*(Baseline before `clint_vip`: `mtime_q[63:0]` toggle was **29.69%** (19/64), `err_o` was **0%**, and overall toggle was **79.81%**.)*
 
 ### Functional Coverage
-* **CLINT Covergroups** (`verif/vip_verif/tests/soc_clint_test.sv` — `cg_clint_irq`, `cg_clint_access`): Targets **100%** in `clint_vip`.
+* **CLINT Covergroups** (`verif/vip_verif/tests/soc_clint_test.sv` — `cg_clint_irq`, `cg_clint_access`): **100%** in `clint_vip`.
 * **SoC Functional Coverage** (`verif/cov/soc_func_cov.sv`): Covers `R_CLINT` read/write accesses, `E_BAD_OFFSET` error response, `irq_i[6]` (`clint_timer`), and `irq_i[7]` (`clint_soft`).

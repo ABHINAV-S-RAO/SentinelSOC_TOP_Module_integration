@@ -357,11 +357,12 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     `uvm_info("JTAG_FW", "Ibex halted (debug_mode=1)", UVM_LOW)
     dmi_wr(7'h10, 32'h1000_0001);                                      // clear haltreq + ackhavereset
 
-    // GPR R/W (x8/s0 read, scratch x31/t6 write) & CSR R/W (mhartid 0xF14 read, dscratch0 0x7B2 write)
+    // GPR R/W (x8/s0 read, scratch x31/t6 write) & CSR R/W (mhartid 0xF14 read, mscratch 0x340 R/W — avoid dscratch0 which dm_mem uses to save s0)
     dmi_wr(7'h17, 32'h0022_1008); #400ns;
     dmi_wr(7'h17, 32'h0023_101F); #400ns;
     dmi_wr(7'h17, 32'h0022_0F14); #400ns;
-    dmi_wr(7'h17, 32'h0023_07B2); #400ns;
+    dmi_wr(7'h17, 32'h0022_0340); #400ns;
+    dmi_wr(7'h17, 32'h0023_0340); #400ns;
 
     // Unsupported abstract commands (aarsize=3 64-bit, reserved regno[15:14]!=0 R/W)
     dmi_wr(7'h17, 32'h0032_1008); #400ns;

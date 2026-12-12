@@ -70,3 +70,6 @@ pd/**/.rs_*.tstamp
 pd/step*_*.txt
 *.gds
 *.sdf
+
+# GLS generated cell models (regenerate with pd/gls/gen_models.py)
+pd/gls/nangate_models*.v

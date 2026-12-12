@@ -354,6 +354,7 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     `uvm_info("JTAG_FW", "Halting Ibex for dm_csrs/dm_mem abstract command & cmdbusy coverage", UVM_LOW)
     dmi_wr(7'h10, 32'h8000_0001);                                      // haltreq=1, dmactive=1
     wait (vif_fw.debug_mode === 1'b1);
+    `uvm_info("JTAG_FW", "Ibex halted (debug_mode=1)", UVM_LOW)
     dmi_wr(7'h10, 32'h1000_0001);                                      // clear haltreq + ackhavereset
 
     // GPR R/W (x8/s0 read, scratch x31/t6 write) & CSR R/W (mhartid 0xF14 read, dscratch0 0x7B2 write)
@@ -386,26 +387,37 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     dmi_wr(7'h20, 32'h0010_0073); #400ns;
     dmi_wr(7'h18, 32'h0000_0000);                                      // disable AbstractAuto
 
-    // Long non-destructive ProgBuf delay loop (x31=1024..0) to hit cmdbusy_i==1 / DTM_BUSY
-    dmi_wr(7'h20, 32'h4000_0F93);                                      // addi x31, x0, 1024
+    // Long non-destructive ProgBuf delay loop (x31=2000..0, ~60us) so all 8 DMI accesses hit cmdbusy_i==1 / DTM_BUSY
+    dmi_wr(7'h20, 32'h7D00_0F93);                                      // addi x31, x0, 2000
     dmi_wr(7'h21, 32'hFFFF_8F93);                                      // addi x31, x31, -1
     dmi_wr(7'h22, 32'hFE0F_9EE3);                                      // bne  x31, x0, -4
     dmi_wr(7'h23, 32'h0010_0073);                                      // ebreak
     dmi_wr(7'h17, 32'h0024_0000);                                      // launch busy loop
-    dmi_rd(7'h04);                                                     // DATA0 read while cmdbusy=1
-    dmi_wr(7'h04, 32'h0);                                              // DATA0 write while cmdbusy=1
+    // Each DTM_BUSY response latches dmi_jtag.error_q=DMIBusy (blocking further DMI ops
+    // until DTMCS dmireset clears it), so issue dmireset between busy accesses.
+    dmi_rd(7'h04);                                                     // DATA0 read while cmdbusy=1 (WaitReadValid->DTM_BUSY)
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h04, 32'h0);                                              // DATA0 write while cmdbusy=1 (WaitWriteValid->DTM_BUSY)
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     dmi_rd(7'h20);                                                     // ProgBuf0 R while cmdbusy=1
-    dmi_wr(7'h20, 32'h0);                                              // ProgBuf0 W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h20, 32'h0010_0073);                                      // ProgBuf0 W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     dmi_wr(7'h16, 32'h0);                                              // AbstractCS W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     dmi_wr(7'h17, 32'h0);                                              // Command W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     dmi_wr(7'h18, 32'h0);                                              // AbstractAuto W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     dmi_wr(7'h10, 32'h0000_0001);                                      // DMControl W while cmdbusy=1
-    #15000ns;                                                          // let ProgBuf loop hit ebreak
-    dmi_wr(7'h16, 32'h0000_0700);                                      // clear CmdErrBusy
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // clear dmi_jtag DMIBusy!
+    #25000ns;                                                          // let ProgBuf loop hit ebreak
+    dmi_wr(7'h16, 32'h0000_0700);                                      // clear dm_csrs CmdErrBusy
 
     // Resume Ibex cleanly and reset DM
     dmi_wr(7'h10, 32'h4000_0001);                                      // resumereq=1, dmactive=1
     wait (vif_fw.debug_mode === 1'b0);
+    `uvm_info("JTAG_FW", "Ibex resumed (debug_mode=0)", UVM_LOW)
     dmi_wr(7'h10, 32'h0000_0000);                                      // dmactive = 0
     drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     drive_ir_dr(5'h10, 62'h0000_0000_0002_0000, 32);                  // dmihardreset

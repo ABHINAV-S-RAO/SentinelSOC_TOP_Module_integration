@@ -159,10 +159,11 @@ class soc_obi_vip_seq extends uvm_sequence #(obi_seq_item);
 
     // 2. All 15 non-zero byte-enables (be = 1..15) on DSRAM + ISRAM + CLINT + ERR
     for (int b = 1; b <= 15; b++) begin
-      chk("DSRAM be W", 32'h0002_0500, 1, logic'(b[3:0]), 32'hA5A5_5A5A ^ (b * 32'h1111_1111), 0);
-      chk("DSRAM be R", 32'h0002_0500, 0, logic'(b[3:0]), 0, 0);
-      chk("ISRAM be W", 32'h0001_1500, 1, logic'(b[3:0]), 32'h5A5A_A5A5 ^ (b * 32'h0101_0101), 0);
-      chk("ISRAM be R", 32'h0001_1500, 0, logic'(b[3:0]), 0, 0);
+      logic [3:0] bmask = b[3:0];
+      chk("DSRAM be W", 32'h0002_0500, 1, bmask, 32'hA5A5_5A5A ^ (b * 32'h1111_1111), 0);
+      chk("DSRAM be R", 32'h0002_0500, 0, bmask, 0, 0);
+      chk("ISRAM be W", 32'h0001_1500, 1, bmask, 32'h5A5A_A5A5 ^ (b * 32'h0101_0101), 0);
+      chk("ISRAM be R", 32'h0001_1500, 0, bmask, 0, 0);
     end
     chk("CLINT half W",  32'h0200_4000, 1, 4'h3, 32'h0000_FFFF, 0);
     chk("CLINT half W2", 32'h0200_4000, 1, 4'hC, 32'hFFFF_0000, 0);

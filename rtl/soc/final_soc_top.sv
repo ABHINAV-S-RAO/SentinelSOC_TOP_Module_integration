@@ -100,7 +100,19 @@ module final_soc_top #(
   input  logic        jtag_tms_i,
   input  logic        jtag_trst_ni,
   input  logic        jtag_tdi_i,
-  output logic        jtag_tdo_o
+  output logic        jtag_tdo_o,
+
+  // DFT. test_mode_i=1: resets follow rst_ni and clock gates are open.
+  // The simulation-only defaults keep existing testbenches valid.
+  input  logic        test_mode_i
+`ifndef SYNTHESIS
+    = 1'b0
+`endif
+  ,
+  input  logic        scan_en_i
+`ifndef SYNTHESIS
+    = 1'b0
+`endif
 );
  
   localparam logic [31:0] BOOT_ADDR          = 32'h0000_0000;
@@ -223,7 +235,7 @@ module final_soc_top #(
   ) u_ibex_top (
     .clk_i                ( clk_i ),
     .rst_ni               ( rst_cpu_n ),
-    .test_en_i            ( 1'b0 ),
+    .test_en_i            ( test_mode_i ),
     .ram_cfg_icache_tag_i ( '0 ),
     .ram_cfg_icache_data_i( '0 ),
     .ram_cfg_rsp_icache_tag_o(),
@@ -271,7 +283,7 @@ module final_soc_top #(
     .alert_major_internal_o(),
     .alert_major_bus_o    ( ),
     .core_sleep_o         ( ),
-    .scan_rst_ni          ( 1'b1 ),
+    .scan_rst_ni          ( rst_ni ),
  
     .lockstep_cmp_en_o       (),
     .data_req_shadow_o       (),
@@ -691,7 +703,7 @@ module final_soc_top #(
   ) u_dm_obi_top (
     .clk_i              ( clk_i          ),
     .rst_ni             ( por_rst_n      ),   // cold POR only, NOT ndmreset
-    .testmode_i         ( 1'b0           ),
+    .testmode_i         ( test_mode_i           ),
     .ndmreset_o         ( ndmreset       ),
     .dmactive_o         ( dmactive       ),
     .debug_req_o        ( dbg_req_core   ),
@@ -739,7 +751,7 @@ module final_soc_top #(
   ) u_dmi_jtag (
     .clk_i             ( clk_i         ),
     .rst_ni            ( por_rst_n     ),   // cold POR only, NOT ndmreset
-    .testmode_i        ( 1'b0          ),
+    .testmode_i        ( test_mode_i          ),
     .dmi_rst_no        ( dmi_rst_n     ),
     .dmi_req_o         ( dmi_req       ),
     .dmi_req_valid_o   ( dmi_req_valid ),
@@ -808,6 +820,27 @@ module final_soc_top #(
   assign apb_rdata          = apb_obi_rsp.r.rdata;
   assign apb_err            = apb_obi_rsp.r.err;
  
+  // Register the request channel: without it, APB pready -> rvalid -> data
+  // demux -> APB address is a combinational loop.
+  obi_apb_req_t apb_obi_req_q;
+  obi_apb_rsp_t apb_obi_rsp_q;
+
+  obi_cut #(
+    .ObiCfg       ( obi_pkg::ObiDefaultConfig ),
+    .obi_a_chan_t ( obi_apb_a_chan_t ),
+    .obi_r_chan_t ( obi_apb_r_chan_t ),
+    .obi_req_t    ( obi_apb_req_t ),
+    .obi_rsp_t    ( obi_apb_rsp_t ),
+    .BypassRsp    ( 1'b1 )
+  ) u_apb_cut (
+    .clk_i          ( clk_i ),
+    .rst_ni         ( rst_interconnect_n ),
+    .sbr_port_req_i ( apb_obi_req ),
+    .sbr_port_rsp_o ( apb_obi_rsp ),
+    .mgr_port_req_o ( apb_obi_req_q ),
+    .mgr_port_rsp_i ( apb_obi_rsp_q )
+  );
+
   obi_to_apb #(
     .ObiCfg     ( obi_pkg::ObiDefaultConfig ),
     .obi_req_t  ( obi_apb_req_t ),
@@ -817,8 +850,8 @@ module final_soc_top #(
   ) u_obi_to_apb (
     .clk_i      ( clk_i ),
     .rst_ni     ( rst_interconnect_n ),
-    .obi_req_i  ( apb_obi_req ),
-    .obi_rsp_o  ( apb_obi_rsp ),
+    .obi_req_i  ( apb_obi_req_q ),
+    .obi_rsp_o  ( apb_obi_rsp_q ),
     .apb_req_o  ( apb_req_struct ),
     .apb_rsp_i  ( apb_rsp_struct )
   );
@@ -889,7 +922,7 @@ module final_soc_top #(
     .sys_rst_ni          ( sys_rst_n      ),
     .ndmreset_i          ( ndmreset       ),
     .boot_done_i         ( boot_done      ),
-    .test_en_i           ( 1'b0           ),
+    .test_en_i           ( test_mode_i           ),
     .paddr_i             ( apb_req_struct.paddr[11:0] ),
     .pwdata_i            ( apb_req_struct.pwdata      ),
     .pwrite_i            ( apb_req_struct.pwrite      ),

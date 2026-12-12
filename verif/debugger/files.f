@@ -112,6 +112,7 @@ rtl/soc/soc_clk_gate.sv
 rtl/soc/soc_clk_rst_ctrl.sv
 rtl/soc/soc_secure_boot.sv
 rtl/soc/soc_recovery.sv
+rtl/obi_wrapper/obi_cut.sv
 rtl/soc/final_soc_top.sv
 
 // Testbench

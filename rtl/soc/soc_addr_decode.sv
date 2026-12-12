@@ -651,9 +651,6 @@ always_comb begin
       fetch_mgr_rsp[FSEL_ISRAM].gnt = isram_gnt_i;
     end else begin
       fetch_mgr_rsp[FSEL_ISRAM].gnt     = 1'b1;
-      fetch_mgr_rsp[FSEL_ISRAM].rvalid  = isram_fetch_blocked_q;
-      fetch_mgr_rsp[FSEL_ISRAM].r.rdata = 32'hDEAD_BEEF;
-      fetch_mgr_rsp[FSEL_ISRAM].r.err   = 1'b1;
     end
   end else if (isram_ver_active) begin
     // Secure-boot verifier: read-only

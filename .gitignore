@@ -73,3 +73,18 @@ pd/step*_*.txt
 
 # GLS generated cell models (regenerate with pd/gls/gen_models.py)
 pd/gls/nangate_models*.v
+
+# g7_pd (Sky130 rehearsal) generated outputs
+g7_pd/**/out/
+g7_pd/**/rpt*/
+g7_pd/**/fv/
+g7_pd/**/*_db/
+g7_pd/**/*.log*
+g7_pd/**/*.cmd*
+g7_pd/**/*.nohup
+g7_pd/**/*.lec.do
+g7_pd/**/noneq.*
+g7_pd/**/LEC.tmp.*
+g7_pd/**/.rs_*.tstamp
+g7_pd/results/
+g7_pd/logs/

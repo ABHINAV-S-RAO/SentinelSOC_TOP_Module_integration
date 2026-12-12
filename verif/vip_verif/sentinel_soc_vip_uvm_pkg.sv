@@ -1145,5 +1145,8 @@ endclass
   `include "soc_periph_fw_test.sv"
   `include "soc_timer_fw_test.sv"
   `include "soc_jtag_fw_test.sv"
+  `include "soc_gpio_fw_test.sv"
+  `include "soc_obi_test.sv"
+  `include "soc_obi_fw_test.sv"
 
 endpackage

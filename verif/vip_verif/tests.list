@@ -37,3 +37,7 @@ rand_stress       nocore  sentinel_soc_vip_rand_stress_test   -         6.8     
 traps             fw      g6_traps                            -         6.13         maanya
 timer_core        core    soc_timer_fw_test                   -         6.4,6.16     maanya
 jtag_core         core    soc_jtag_fw_test                    +JTAG_TCK 6.4,6.16     maanya
+gpio_vip          nocore  sentinel_soc_vip_gpio_test          -         6.4,6.16     maanya
+gpio_core         core    soc_gpio_fw_test                    -         6.4,6.16     maanya
+obi_vip           nocore  sentinel_soc_vip_obi_test           -         6.6,6.7,6.16 maanya
+obi_core          core    soc_obi_fw_test                     -         6.6,6.7,6.16 maanya

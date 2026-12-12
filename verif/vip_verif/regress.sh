@@ -40,6 +40,7 @@ if [ ! -f "$LIST" ]; then
   echo "run from the repo root" >&2
   exit 2
 fi
+bash verif/sim_dir.sh && cd build/sim || exit 2
 mkdir -p "$LOGS"
 want=" $* "
 summary="$LOGS/summary.txt"

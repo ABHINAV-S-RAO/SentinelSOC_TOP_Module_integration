@@ -109,7 +109,7 @@ bash software/build_sim_images.sh
 
 ## Running the tests
 
-The sign-off simulator is **Cadence Xcelium**. Run every command from the repo root.
+The sign-off simulator is **Cadence Xcelium**. Run `bash verif/sim_dir.sh` once from the repo root, then run these commands from `build/sim`, so tool output stays out of the root.
 
 | Testbench | Command | What it checks |
 |---|---|---|

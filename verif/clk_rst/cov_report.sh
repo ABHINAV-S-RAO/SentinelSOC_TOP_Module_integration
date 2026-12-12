@@ -2,7 +2,7 @@
 # Coverage report for soc_clk_rst_ctrl (run after run_xrun.sh). Repo root.
 #   verif/clk_rst/cov_report.sh            text summary + detail
 #   verif/clk_rst/cov_report.sh gui        open IMC
-cd "$(dirname "$0")/../.."
+cd -P "$(dirname "$0")/../.." && cd build/sim
 if [ "$1" = "gui" ]; then imc -load cov_work/scope/clk_rst_unit & exit; fi
 cat > /tmp/clk_rst_imc.tcl <<'TCL'
 load cov_work/scope/clk_rst_unit

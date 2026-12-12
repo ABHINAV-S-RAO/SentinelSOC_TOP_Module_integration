@@ -200,4 +200,4 @@ Weak coverage worth targeting: UART RX (42%), SPI2 (66%), debug module (68%), Ib
 | `unexpected trap, mcause=N` | 2 illegal, 4/6 misaligned, 5/7 access fault, 11 ecall; add a hook if expected |
 | timeout | write step numbers to `MB_PROGRESS` to see where it stopped |
 | `imc ... serialization exception` | `source /home/install/imc_cshrc` |
-| odd compile errors after pull | `rm -rf xcelium_*.d` and rerun |
+| odd compile errors after pull | `rm -rf build/sim` and rerun |

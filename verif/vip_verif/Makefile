@@ -13,7 +13,7 @@
 #   make regress                              run everything in tests.list
 # Options: SEED=<n|random>  WAVES=1 (core mode dumps only on request)
 #          NOWAVES=1 (no-core)  EXTRA="<more xrun args>"
-# Logs: logs/<test>.log (repo root). Each mode compiles into its own library
+# Logs: build/sim/logs/<test>.log. Each mode compiles into its own library
 # (xcelium_nocore.d / xcelium_core.d), so switching modes does not rebuild all.
 # -----------------------------------------------------------------------------
 
@@ -48,16 +48,16 @@ ifndef T
 	$(error usage: make test T=<uvm test class> [CORE=1] [SEED=n])
 endif
 ifdef CORE
-	cd ../.. && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_CORE) +UVM_TESTNAME=$(T) $(EXTRA) -l logs/$(T).log
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_CORE) +UVM_TESTNAME=$(T) $(EXTRA) -l logs/$(T).log
 else
-	cd ../.. && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_NOCORE) +UVM_TESTNAME=$(T) $(EXTRA) -l logs/$(T).log
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_NOCORE) +UVM_TESTNAME=$(T) $(EXTRA) -l logs/$(T).log
 endif
 
 fw:
 ifndef FW
 	$(error usage: make fw FW=<firmware test name, e.g. g6_smoke>)
 endif
-	cd ../.. && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_CORE) +UVM_TESTNAME=soc_fw_test +FW=$(FW) $(EXTRA) -l logs/fw_$(FW).log
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && mkdir -p logs && $(XRUN) -f $(FILE_LIST) $(XRUN_CORE) +UVM_TESTNAME=soc_fw_test +FW=$(FW) $(EXTRA) -l logs/fw_$(FW).log
 
 images:
 	cd ../.. && bash software/tests/g6/build.sh
@@ -75,50 +75,50 @@ regress_cov:
 
 # Basic Address Decoding Test (Proves OBI Agent can route to APB)
 test_reg:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_base_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_base_test
 
 # UART Traffic Test (Uses UART AVIP)
 test_uart:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_uart_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_uart_test
 
 # SPI Master Test (Uses SPI AVIP)
 test_spi:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_spi_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_spi_test
 
 # QSPI Flash Test (Uses QSPI BFM)
 test_qspi:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_qspi_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_qspi_test
 
 # GPIO Toggle Test (Uses GPIO IF)
 test_gpio:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_gpio_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_gpio_test
 
 # JTAG Debug Test (Uses JTAG AVIP)
 test_jtag:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_jtag_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_jtag_test
 
 # Timer Interrupt Test (Uses Timer IRQ IF)
 test_timer:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_timer_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_timer_test
 
 # Memory-map decode test (checklist 6.7)
 test_memmap:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_memmap_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_memmap_test
 
 # Interrupt sources, masking and priority (checklist 6.5 / 6.15)
 test_irq:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_irq_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_irq_test
 
 # Register test + register field coverage (checklist 6.2 / 6.3)
 test_regs:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_reg_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_reg_test
 
 # Byte / halfword accesses (checklist 6.6)
 test_bytes:
-	cd ../.. && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_bytes_test
+	cd ../.. && bash verif/sim_dir.sh && cd build/sim && $(XRUN) -f $(FILE_LIST) $(XRUN_OPTS) +UVM_TESTNAME=sentinel_soc_vip_bytes_test
 
 # -----------------------------------------------------------------------------
 # Cleanup
 # -----------------------------------------------------------------------------
 clean:
-	cd ../.. && rm -rf xcelium.d xcelium_nocore.d xcelium_core.d xrun.history xrun.log waves_vip.shm *.err *.trn *.dsn
+	cd ../.. && rm -rf build/sim

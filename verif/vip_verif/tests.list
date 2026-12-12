@@ -35,3 +35,5 @@ backpressure_rst  nocore  sentinel_soc_vip_backpressure_test  -         6.14    
 obi_stall_rst     tb      verif/vip_verif/tests/files_backpressure_reset.f - 6.14    maanya
 rand_stress       nocore  sentinel_soc_vip_rand_stress_test   -         6.8          maanya
 traps             fw      g6_traps                            -         6.13         maanya
+timer_core        core    soc_timer_fw_test                   -         6.4,6.16     maanya
+jtag_core         core    soc_jtag_fw_test                    +JTAG_TCK 6.4,6.16     maanya

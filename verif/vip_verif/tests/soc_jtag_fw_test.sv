@@ -378,6 +378,7 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     dmi_wr(7'h16, 32'h0000_0700);
 
     // AbstractAuto (autoexecdata[0]=1, autoexecprogbuf[0]=1) with harmless ebreak command
+    `uvm_info("JTAG_FW", "7c: Running AbstractAuto & ProgBuf exception sequences", UVM_LOW)
     dmi_wr(7'h20, 32'h0010_0073);
     dmi_wr(7'h17, 32'h0024_0000); #400ns;
     dmi_wr(7'h18, 32'h0001_0001);
@@ -387,8 +388,9 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     dmi_wr(7'h20, 32'h0010_0073); #400ns;
     dmi_wr(7'h18, 32'h0000_0000);                                      // disable AbstractAuto
 
-    // Long non-destructive ProgBuf delay loop (x31=2000..0, ~60us) so all 8 DMI accesses hit cmdbusy_i==1 / DTM_BUSY
-    dmi_wr(7'h20, 32'h7D00_0F93);                                      // addi x31, x0, 2000
+    // Long non-destructive ProgBuf delay loop (x31=1500..0, ~55-90us with branch flush) so all 8 DMI accesses hit cmdbusy_i==1 / DTM_BUSY
+    `uvm_info("JTAG_FW", "7c: Launching ProgBuf busy loop for cmdbusy/DTM_BUSY coverage", UVM_LOW)
+    dmi_wr(7'h20, 32'h5DC0_0F93);                                      // addi x31, x0, 1500
     dmi_wr(7'h21, 32'hFFFF_8F93);                                      // addi x31, x31, -1
     dmi_wr(7'h22, 32'hFE0F_9EE3);                                      // bne  x31, x0, -4
     dmi_wr(7'h23, 32'h0010_0073);                                      // ebreak
@@ -411,8 +413,10 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     dmi_wr(7'h10, 32'h0000_0001);                                      // DMControl W while cmdbusy=1
     drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // clear dmi_jtag DMIBusy!
-    #25000ns;                                                          // let ProgBuf loop hit ebreak
+    #100000ns;                                                         // ensure ProgBuf loop (1500 iters) finishes ebreak (~51us + 100us = 151us)
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // defensive dmireset before resuming
     dmi_wr(7'h16, 32'h0000_0700);                                      // clear dm_csrs CmdErrBusy
+    `uvm_info("JTAG_FW", "7c: Busy loop complete; requesting Ibex resume", UVM_LOW)
 
     // Resume Ibex cleanly and reset DM
     dmi_wr(7'h10, 32'h4000_0001);                                      // resumereq=1, dmactive=1

@@ -23,7 +23,7 @@ class soc_jtag_fw_test extends soc_fw_base_test;
   function new(string name = "soc_jtag_fw_test", uvm_component parent = null);
     super.new(name, parent);
     image       = "g6_jtag_fw";
-    run_timeout = 3_000_000;
+    run_timeout = 5_000_000;
   endfunction
 
   function void build_phase(uvm_phase phase);
@@ -140,6 +140,14 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     tms_vec[79:75] = 5'b11111;
 
     drive_jtag_raw(ir_op, dr_vec, tms_vec);
+  endtask
+
+  task automatic dmi_wr(input logic [6:0] addr, input logic [31:0] data);
+    drive_ir_dr(5'h11, {21'b0, addr, data, 2'd2}, 41);
+  endtask
+
+  task automatic dmi_rd(input logic [6:0] addr);
+    drive_ir_dr(5'h11, {21'b0, addr, 32'h0, 2'd1}, 41);
   endtask
 
   // Full 16-state TAP FSM tour (PauseDr/Exit2Dr/PauseIr/Exit2Ir & all arcs)
@@ -308,12 +316,115 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     drive_tap_fsm_tour();
     drive_dmi_busy_burst();
     drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
-    drive_ir_dr(5'h11, {21'b0, 7'h10, 32'h0000_0001, 2'd2}, 41);       // dmactive = 1
-    drive_ir_dr(5'h11, {21'b0, 7'h04, 32'hAAAA_AAAA, 2'd2}, 41);       // write DATA0
-    drive_ir_dr(5'h11, {21'b0, 7'h05, 32'h5555_5555, 2'd2}, 41);       // write DATA1
-    drive_ir_dr(5'h11, {21'b0, 7'h04, 32'h0000_0000, 2'd1}, 41);       // read  DATA0
-    drive_ir_dr(5'h11, {21'b0, 7'h05, 32'h0000_0000, 2'd1}, 41);       // read  DATA1
-    drive_ir_dr(5'h11, {21'b0, 7'h10, 32'h0000_0000, 2'd2}, 41);       // dmactive = 0
+    dmi_wr(7'h10, 32'h0000_0001);                                      // dmactive = 1
+    dmi_wr(7'h04, 32'hAAAA_AAAA);                                      // write DATA0
+    dmi_wr(7'h05, 32'h5555_5555);                                      // write DATA1
+    dmi_rd(7'h04);                                                     // read  DATA0
+    dmi_rd(7'h05);                                                     // read  DATA1
+
+    // 7b. Reachable non-halting dm_csrs R/W paths (RO/passive/unmapped CSRs)
+    dmi_wr(7'h11, 32'hFFFF_FFFF);                                      // DMStatus R/O write ignore
+    dmi_wr(7'h12, 32'hFFFF_FFFF);                                      // Hartinfo R/O write ignore
+    dmi_rd(7'h13);                                                     // HaltSum1 read
+    dmi_rd(7'h17);                                                     // Command read (returns 0)
+    dmi_rd(7'h18);                                                     // AbstractAuto read
+    dmi_rd(7'h1D);                                                     // NextDM read
+    dmi_wr(7'h1D, 32'h0000_0000);                                      // NextDM R/O write ignore
+    dmi_rd(7'h34);                                                     // HaltSum2 read
+    dmi_rd(7'h35);                                                     // HaltSum3 read
+    dmi_rd(7'h40);                                                     // HaltSum0 read
+    dmi_rd(7'h30);                                                     // AuthData (default: read)
+    dmi_wr(7'h30, 32'h1234_5678);                                      // AuthData (default: write)
+    for (int p = 0; p < 8; p++) begin
+      dmi_wr(7'h20 + p[6:0], 32'h0010_0073);                           // ProgBuf0..7 write (ebreak)
+      dmi_rd(7'h20 + p[6:0]);                                          // ProgBuf0..7 read
+    end
+    // Trigger CmdErrHaltResume (Command while running), exercise cmderr!=0 reads/writes, clear
+    dmi_wr(7'h17, 32'h0022_1008);
+    #400ns;
+    dmi_rd(7'h04);
+    dmi_wr(7'h04, 32'h0);
+    dmi_rd(7'h20);
+    dmi_wr(7'h20, 32'h0010_0073);
+    dmi_wr(7'h17, 32'h0022_1008);
+    dmi_wr(7'h16, 32'h0000_0700);                                      // W1C clear cmderr
+
+    // 7c. Briefly halt Ibex while idle in wait_uart_rx to hit abstract cmds,
+    //     AbstractAuto, ProgBuf, ExceptionAddr, and cmdbusy (DTM_BUSY) paths
+    `uvm_info("JTAG_FW", "Halting Ibex for dm_csrs/dm_mem abstract command & cmdbusy coverage", UVM_LOW)
+    dmi_wr(7'h10, 32'h8000_0001);                                      // haltreq=1, dmactive=1
+    wait (vif_fw.debug_mode === 1'b1);
+    `uvm_info("JTAG_FW", "Ibex halted (debug_mode=1)", UVM_LOW)
+    dmi_wr(7'h10, 32'h1000_0001);                                      // clear haltreq + ackhavereset
+
+    // GPR R/W (x8/s0 read, scratch x31/t6 write) & CSR R/W (mhartid 0xF14 read, mscratch 0x340 R/W — avoid dscratch0 which dm_mem uses to save s0)
+    dmi_wr(7'h17, 32'h0022_1008); #400ns;
+    dmi_wr(7'h17, 32'h0023_101F); #400ns;
+    dmi_wr(7'h17, 32'h0022_0F14); #400ns;
+    dmi_wr(7'h17, 32'h0022_0340); #400ns;
+    dmi_wr(7'h17, 32'h0023_0340); #400ns;
+
+    // Unsupported abstract commands (aarsize=3 64-bit, reserved regno[15:14]!=0 R/W)
+    dmi_wr(7'h17, 32'h0032_1008); #400ns;
+    dmi_wr(7'h16, 32'h0000_0700);
+    dmi_wr(7'h17, 32'h0022_4000); #400ns;
+    dmi_wr(7'h16, 32'h0000_0700);
+    dmi_wr(7'h17, 32'h0023_4000); #400ns;
+    dmi_wr(7'h16, 32'h0000_0700);
+
+    // ProgBuf exception path (illegal instruction -> ExceptionAddr -> CmdErrorException)
+    dmi_wr(7'h20, 32'h0000_0000);
+    dmi_wr(7'h21, 32'h0010_0073);
+    dmi_wr(7'h17, 32'h0024_0000); #800ns;
+    dmi_wr(7'h16, 32'h0000_0700);
+
+    // AbstractAuto (autoexecdata[0]=1, autoexecprogbuf[0]=1) with harmless ebreak command
+    `uvm_info("JTAG_FW", "7c: Running AbstractAuto & ProgBuf exception sequences", UVM_LOW)
+    dmi_wr(7'h20, 32'h0010_0073);
+    dmi_wr(7'h17, 32'h0024_0000); #400ns;
+    dmi_wr(7'h18, 32'h0001_0001);
+    dmi_rd(7'h04); #400ns;
+    dmi_wr(7'h04, 32'h1357_2468); #400ns;
+    dmi_rd(7'h20); #400ns;
+    dmi_wr(7'h20, 32'h0010_0073); #400ns;
+    dmi_wr(7'h18, 32'h0000_0000);                                      // disable AbstractAuto
+
+    // Long non-destructive ProgBuf delay loop (x31=1500..0, ~55-90us with branch flush) so all 8 DMI accesses hit cmdbusy_i==1 / DTM_BUSY
+    `uvm_info("JTAG_FW", "7c: Launching ProgBuf busy loop for cmdbusy/DTM_BUSY coverage", UVM_LOW)
+    dmi_wr(7'h20, 32'h5DC0_0F93);                                      // addi x31, x0, 1500
+    dmi_wr(7'h21, 32'hFFFF_8F93);                                      // addi x31, x31, -1
+    dmi_wr(7'h22, 32'hFE0F_9EE3);                                      // bne  x31, x0, -4
+    dmi_wr(7'h23, 32'h0010_0073);                                      // ebreak
+    dmi_wr(7'h17, 32'h0024_0000);                                      // launch busy loop
+    // Each DTM_BUSY response latches dmi_jtag.error_q=DMIBusy (blocking further DMI ops
+    // until DTMCS dmireset clears it), so issue dmireset between busy accesses.
+    dmi_rd(7'h04);                                                     // DATA0 read while cmdbusy=1 (WaitReadValid->DTM_BUSY)
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h04, 32'h0);                                              // DATA0 write while cmdbusy=1 (WaitWriteValid->DTM_BUSY)
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_rd(7'h20);                                                     // ProgBuf0 R while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h20, 32'h0010_0073);                                      // ProgBuf0 W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h16, 32'h0);                                              // AbstractCS W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h17, 32'h0);                                              // Command W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h18, 32'h0);                                              // AbstractAuto W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
+    dmi_wr(7'h10, 32'h0000_0001);                                      // DMControl W while cmdbusy=1
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // clear dmi_jtag DMIBusy!
+    #100000ns;                                                         // ensure ProgBuf loop (1500 iters) finishes ebreak (~51us + 100us = 151us)
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // defensive dmireset before resuming
+    dmi_wr(7'h16, 32'h0000_0700);                                      // clear dm_csrs CmdErrBusy
+    `uvm_info("JTAG_FW", "7c: Busy loop complete; requesting Ibex resume", UVM_LOW)
+
+    // Resume Ibex cleanly and reset DM
+    dmi_wr(7'h10, 32'h4000_0001);                                      // resumereq=1, dmactive=1
+    wait (vif_fw.debug_mode === 1'b0);
+    `uvm_info("JTAG_FW", "Ibex resumed (debug_mode=0)", UVM_LOW)
+    dmi_wr(7'h10, 32'h0000_0000);                                      // dmactive = 0
+    drive_ir_dr(5'h10, 62'h0000_0000_0001_0000, 32);                  // dmireset
     drive_ir_dr(5'h10, 62'h0000_0000_0002_0000, 32);                  // dmihardreset
 
     // Notify firmware via UART RX token 0xA5
@@ -325,7 +436,7 @@ class soc_jtag_fw_test extends soc_fw_base_test;
     if (!vif_fw.uart_has("[JTAG_FW] CONCURRENT_JTAG_OK"))
       `uvm_error("JTAG_FW", "Expected UART completion banner '[JTAG_FW] CONCURRENT_JTAG_OK' not seen")
     if (vif_fw.debug_mode !== 1'b0)
-      `uvm_error("JTAG_FW", "Core unexpectedly entered debug_mode during non-halting JTAG test")
+      `uvm_error("JTAG_FW", "Core unexpectedly remained in debug_mode after resume")
     `uvm_info("JTAG_FW", $sformatf(
         "PASS: %0d firmware checks completed concurrently with JTAG VIP",
         vif_fw.checks), UVM_LOW)

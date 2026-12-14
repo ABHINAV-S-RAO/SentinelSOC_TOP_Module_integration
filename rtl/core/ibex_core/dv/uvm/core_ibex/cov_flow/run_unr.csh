@@ -1,6 +1,6 @@
 #!/bin/csh -f
 # Run from dv/uvm/core_ibex: cov_flow/run_unr.csh
-setenv REPO_ROOT `git rev-parse --show-toplevel`
+setenv REPO_ROOT `realpath $cwd/../../../../../..`
 setenv COV_MODEL_DIR $cwd/cov_dut/merged
 setenv OUT_VREFINE $cwd/cov_flow/waivers/unr_sentinel.vRefine
 

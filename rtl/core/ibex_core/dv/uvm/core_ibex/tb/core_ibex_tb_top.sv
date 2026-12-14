@@ -47,6 +47,10 @@ module core_ibex_tb_top;
     `define IBEX_CFG_RV32B ibex_pkg::RV32BNone
   `endif
 
+  `ifndef IBEX_CFG_RV32ZC
+    `define IBEX_CFG_RV32ZC ibex_pkg::RV32Zca
+  `endif
+
   `ifndef IBEX_CFG_RegFile
     `define IBEX_CFG_RegFile ibex_pkg::RegFileFF
   `endif
@@ -60,6 +64,7 @@ module core_ibex_tb_top;
   parameter bit RV32E                     = 1'b0;
   parameter ibex_pkg::rv32m_e RV32M       = `IBEX_CFG_RV32M;
   parameter ibex_pkg::rv32b_e RV32B       = `IBEX_CFG_RV32B;
+  parameter ibex_pkg::rv32zc_e RV32ZC     = `IBEX_CFG_RV32ZC;
   parameter ibex_pkg::regfile_e RegFile   = `IBEX_CFG_RegFile;
   parameter bit BranchTargetALU           = 1'b0;
   parameter bit WritebackStage            = 1'b0;
@@ -102,6 +107,7 @@ module core_ibex_tb_top;
     .RV32E                (RV32E               ),
     .RV32M                (RV32M               ),
     .RV32B                (RV32B               ),
+    .RV32ZC               (RV32ZC              ),
     .RegFile              (RegFile             ),
     .BranchTargetALU      (BranchTargetALU     ),
     .WritebackStage       (WritebackStage      ),

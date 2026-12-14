@@ -344,6 +344,7 @@ typedef struct packed {
     .RV32E            ( 1'b0          ),
     .RV32M            ( ibex_pkg::RV32MFast ),
     .RV32B            ( ibex_pkg::RV32BNone ),
+    .RV32ZC           ( ibex_pkg::RV32Zca   ),
     .RegFile          ( ibex_pkg::RegFileFF ),
     .BranchTargetALU  ( 1'b0          ),
     .WritebackStage   ( 1'b1          ),

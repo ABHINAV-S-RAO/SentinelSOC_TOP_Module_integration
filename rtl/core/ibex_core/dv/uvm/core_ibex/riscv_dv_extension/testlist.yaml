@@ -176,6 +176,8 @@
     +uvm_set_type_override=riscv_debug_rom_gen,ibex_hardware_triggers_debug_rom_gen
     +uvm_set_type_override=riscv_illegal_instr,ibex_hardware_triggers_illegal_instr
   rtl_test: core_ibex_single_debug_pulse_test
+  rtl_params:
+    DbgTriggerEn: 1
   sim_opts: >
     +require_signature_addr=1
     +enable_debug_seq=1
@@ -630,6 +632,8 @@
     +suppress_pmp_setup=1
     +enable_interrupt=1
   rtl_test: core_ibex_mem_error_test
+  rtl_params:
+    SecureIbex: 1
   sim_opts: >
     +enable_mem_intg_err=1
     +enable_double_fault_detector=0

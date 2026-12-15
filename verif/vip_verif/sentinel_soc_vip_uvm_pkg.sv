@@ -1760,6 +1760,8 @@ endclass
   // ---------------------------------------------------------------------------
   `include "soc_memmap_test.sv"
   `include "soc_irq_test.sv"
+  `include "soc_clint_test.sv"
+  `include "soc_plic_test.sv"
   `include "soc_backpressure_test.sv"
   `include "soc_rand_stress_test.sv"
 

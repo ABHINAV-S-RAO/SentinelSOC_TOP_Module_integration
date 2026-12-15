@@ -41,3 +41,5 @@ gpio_vip          nocore  sentinel_soc_vip_gpio_test          -         6.4,6.16
 gpio_core         core    soc_gpio_fw_test                    -         6.4,6.16     maanya
 obi_vip           nocore  sentinel_soc_vip_obi_test           -         6.6,6.7,6.16 maanya
 obi_core          core    soc_obi_fw_test                     -         6.6,6.7,6.16 maanya
+clint_vip         nocore  sentinel_soc_vip_clint_test         -         6.5,6.15     vibhu
+plic_vip          nocore  sentinel_soc_vip_plic_test          -         6.5,6.15     vibhu

@@ -17,6 +17,7 @@ analyze -sv12 \
   +define+RVFI \
   +define+DIFT \
   +incdir+$LOWRISC_IP_DIR/ip/prim/rtl \
+  +incdir+$LOWRISC_IP_DIR/dv/sv/dv_utils \
   +incdir+$PRJ_DIR/rtl \
   $LOWRISC_IP_DIR/ip/prim_generic/rtl/prim_pkg.sv \
   $LOWRISC_IP_DIR/ip/prim/rtl/prim_assert.sv \

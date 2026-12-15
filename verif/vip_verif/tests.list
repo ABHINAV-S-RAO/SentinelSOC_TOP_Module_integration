@@ -36,3 +36,4 @@ obi_stall_rst     tb      verif/vip_verif/tests/files_backpressure_reset.f - 6.1
 rand_stress       nocore  sentinel_soc_vip_rand_stress_test   -         6.8          maanya
 traps             fw      g6_traps                            -         6.13         maanya
 clint_vip         nocore  sentinel_soc_vip_clint_test         -         6.5,6.15     vibhu
+plic_vip          nocore  sentinel_soc_vip_plic_test          -         6.5,6.15     vibhu

@@ -55,13 +55,17 @@ class soc_plic_seq extends uvm_sequence #(obi_seq_item);
       bins claim    = {1'b0};
       bins complete = {1'b1};
     }
-    cp_id : coverpoint id {
-      bins zero  = {4'd0};
+    // IDs returned by a claim in THIS test (QSPI=3 / DIFT=8 claims are covered in `irq`)
+    cp_claim_id : coverpoint id iff (!is_complete) {
+      bins none  = {4'd0};
       bins uart  = {4'd1};
       bins spi2  = {4'd2};
       bins gpio  = {4'd4};
       bins timer = {4'd5};
-      bins oob   = {4'd15};
+    }
+    // Every possible complete ID: 0, connected, unconnected (6,7,9..12), out of range (13..15)
+    cp_complete_id : coverpoint id iff (is_complete) {
+      bins ids[] = {[0:15]};
     }
   endgroup
 
@@ -343,6 +347,17 @@ class soc_plic_seq extends uvm_sequence #(obi_seq_item);
     rd(PLIC_PEND, d);
     check(d[ID_UART] === 1'b0 && vif_irq.irq_external === 1'b0,
           "wrong/OOB complete IDs do not release UART gateway");
+
+    // Sweep EVERY other complete ID (0, connected, unconnected 6/7/9..12, OOB 13..15):
+    // none may release UART's gateway, and none may corrupt pending/irq state.
+    for (int cid = 0; cid <= 15; cid++) begin
+      if (cid == ID_UART) continue;
+      complete_id(cid[3:0]);
+    end
+    cycles(10);
+    rd(PLIC_PEND, d);
+    check(d[ID_UART] === 1'b0 && vif_irq.irq_external === 1'b0,
+          "completing every ID except UART (0,2..15) leaves UART gateway active");
 
     // Complete UART while irq_uart is STILL high -> must immediately re-pend!
     complete_id(ID_UART[3:0]);

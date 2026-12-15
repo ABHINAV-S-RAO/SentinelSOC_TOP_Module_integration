@@ -126,10 +126,14 @@ bash verif/vip_verif/gen_cov.sh u_plic
 
 ---
 
-## 7. Coverage Report Summary
+## 7. Coverage Report Summary (Merged: `plic_vip` + `irq` + `regs` + `bytes` + `memmap`)
 
-*(Pending lab reproduction of `plic_vip` → RTL fix → merged IMC run.)*
-
-| Instance | Block | Expression | FSM | Toggle | Status |
+| Instance | Block | Expression | FSM | Toggle | Notes |
 |---|---|---|---|---|---|
-| `u_plic` (`plic_top`) | *Pending* | *Pending* | n/a | *Pending* | Reproducing `thr=3` bug |
+| `u_plic.i_rv_plic_gateway` | **100.00%** (12/12) | n/a | n/a | **43.88%** (43/98) | 98 = 8 signals x 12 sources + `clk_i` + `rst_ni`. Structurally dead: `le[11:0]` (tied 0), 6 tied-low sources x `src/src_d/set/ip/ia/claim`, `rst_ni`. The `complete[i]` bits of the unused sources ARE software-reachable (write that ID to CLAIM/COMPLETE); `plic_vip` Phase 5 now sweeps all 16 complete IDs to hit them. |
+| `u_plic.gen_target[0].i_target` | **100.00%** | **100.00%** | n/a | **78.79%** (26/33) | Missed bits are tied-low `ip` bits and `rst_ni`; not yet itemised from the IMC detail report. |
+| `u_plic` (`plic_top`), `i_plic_regs` (`plic_regs`) | not in report | not in report | n/a | not in report | **Open item**: `gen_cov.sh u_plic` printed only the gateway and target rows. Re-check `final_soc_top.u_plic.i_plic_regs` before sign-off. |
+
+### Functional Coverage
+* **PLIC covergroups** (`soc_plic_test.sv`: `cg_plic_prio_thr`, `cg_plic_cc`): the `plic_vip` log prints `Functional coverage: ...`. Value not yet confirmed from a log.
+* **SoC functional coverage** (`verif/cov/soc_func_cov.sv`): `R_PLIC` R/W, `E_BAD_OFFSET`, each connected source line raised and ID claimed.

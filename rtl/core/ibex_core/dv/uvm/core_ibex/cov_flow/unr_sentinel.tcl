@@ -1,17 +1,14 @@
 # JasperGold UNR script for SentinelSOC ibex_core (RV32Zca + DIFT)
-# Proves unreachable code behind compile-time constants (RV32B=RV32BNone,
-# BranchTargetALU=0, RV32E=0, RV32ZC=RV32Zca, PMPEnable=0, ICache=0,
-# SecureIbex=0, DummyInstructions=0, DbgTriggerEn=0, MHPMCounterNum=0)
-# and exports a refinement file for IMC.
-
-check_unr -init
+# Uses exact JASPER2022 check_unr + database -export_unicov commands.
 
 set REPO $::env(REPO_ROOT)
 set PRJ_DIR "$REPO/rtl/core/ibex_core"
 set LOWRISC_IP_DIR "$PRJ_DIR/vendor/lowrisc_ip"
 set DIFT_DIR "$REPO/rtl/core/dift"
 set COV_MODEL $::env(COV_MODEL_DIR)
-set OUT_VREFINE $::env(OUT_VREFINE)
+set CCF_FILE $::env(CCF_FILE)
+
+check_unr -init -coverage {block expr} -covdb $COV_MODEL
 
 analyze -sv12 \
   +define+RVFI \
@@ -103,9 +100,17 @@ elaborate -top ibex_core \
 clock clk_i
 reset ~rst_ni
 
-check_unr -load_cov_model -cov_model_dir $COV_MODEL
+check_unr -setup
 set_prove_time_limit 5m
-check_unr -prove
-check_unr -report -detailed -file [pwd]/unr_report.txt
-check_unr -save_refinement -file $OUT_VREFINE -overwrite
+check_unr -prove -all
+
+catch {
+  set unr_list [check_unr -list -type unreachable]
+  set fh [open "[pwd]/unr_unreachable.txt" w]
+  puts $fh $unr_list
+  close $fh
+}
+
+database -init_unicov -app {unr} -coverage {b e} -work_dir [pwd]/cov_unr -scope coverage -test unr_proven -overwrite -clean_work_dir -covfile $CCF_FILE
+database -export_unicov
 exit

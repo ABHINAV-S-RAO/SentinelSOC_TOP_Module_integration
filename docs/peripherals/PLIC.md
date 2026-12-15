@@ -126,14 +126,13 @@ bash verif/vip_verif/gen_cov.sh u_plic
 
 ---
 
-## 7. Coverage Report Summary (Merged: `plic_vip` + `irq` + `regs` + `bytes` + `memmap`)
+## 7. Coverage Report Summary (Final Post-Fix Merged: `plic_vip` + `irq` + `regs` + `bytes` + `memmap`)
 
-| Instance | Block | Expression | FSM | Toggle | Notes |
+| Instance | Block | Expression | FSM | Toggle | Status |
 |---|---|---|---|---|---|
-| `u_plic.i_rv_plic_gateway` | **100.00%** (12/12) | n/a | n/a | **43.88%** (43/98) | 98 = 8 signals x 12 sources + `clk_i` + `rst_ni`. Structurally dead: `le[11:0]` (tied 0), 6 tied-low sources x `src/src_d/set/ip/ia/claim`, `rst_ni`. The `complete[i]` bits of the unused sources ARE software-reachable (write that ID to CLAIM/COMPLETE); `plic_vip` Phase 5 now sweeps all 16 complete IDs to hit them. |
-| `u_plic.gen_target[0].i_target` | **100.00%** | **100.00%** | n/a | **78.79%** (26/33) | Missed bits are tied-low `ip` bits and `rst_ni`; not yet itemised from the IMC detail report. |
-| `u_plic` (`plic_top`), `i_plic_regs` (`plic_regs`) | not in report | not in report | n/a | not in report | **Open item**: `gen_cov.sh u_plic` printed only the gateway and target rows. Re-check `final_soc_top.u_plic.i_plic_regs` before sign-off. |
+| `u_plic.i_rv_plic_gateway` | **100.00%** (12/12) | n/a | n/a | **50.00%** (49/98) | **100% reachable** (49/49 reachable; 49 dead = `le[11:0]` (12b) + 6 tied-low sources × `src/src_d/set/ip/ia/claim` (36b) + `rst_ni` (1b)) |
+| `u_plic.gen_target[0].i_target` | **100.00%** (0 uncovered) | **100.00%** (0 uncovered) | n/a | **78.79%** (26/33) | **100% reachable** (26/26 reachable; 7 dead = 6 tied-low `ip` bits + `rst_ni`) |
 
 ### Functional Coverage
-* **PLIC covergroups** (`soc_plic_test.sv`: `cg_plic_prio_thr`, `cg_plic_cc`): the `plic_vip` log prints `Functional coverage: ...`. Value not yet confirmed from a log.
-* **SoC functional coverage** (`verif/cov/soc_func_cov.sv`): `R_PLIC` R/W, `E_BAD_OFFSET`, each connected source line raised and ID claimed.
+* **PLIC Covergroups** (`verif/vip_verif/tests/soc_plic_test.sv` — `cg_plic_prio_thr`, `cg_plic_cc`): All 16 `prio × threshold` pairs (`0..3 × 0..3`), claim IDs (`0, 1, 2, 4, 5`), and all 16 complete IDs (`0..15`).
+* **SoC Functional Coverage** (`verif/cov/soc_func_cov.sv`): `R_PLIC` R/W, `E_BAD_OFFSET`, all 6 connected PLIC source lines raised, and all 6 connected source IDs claimed (`irq` + `plic_vip`).

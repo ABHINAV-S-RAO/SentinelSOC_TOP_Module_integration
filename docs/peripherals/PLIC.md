@@ -107,13 +107,14 @@ bash verif/vip_verif/gen_cov.sh u_plic
 
 ---
 
-## 5. RTL Bug Found (`rv_plic_target.sv`) — Pending Reproduction & Fix
+## 5. RTL Bug Found & Fixed (`rv_plic_target.sv`)
 
 ### Bug: `threshold = MAX_PRIO` (`3`) Overflows `max_prio` to `0` and Unmasks All Interrupts
-* **Location:** `rtl/Interrupts/plic/rv_plic_target.sv` lines 48, 52.
-* **Root Cause:** `max_prio` is declared as `logic [PRIOW-1:0]` (2 bits when `MAX_PRIO = 3`) and initialized to `max_prio = threshold + 1'b1`. When `threshold = 2'b11` (`3`, intended to mask all interrupts), `2'b11 + 1'b1` wraps to `2'b00` (`0`), causing `prio[i] >= max_prio` (`prio[i] >= 0`) to evaluate **true for every enabled pending source — including `prio == 0`**.
-* **Planned Fix:** Widen `max_prio` to `logic [PRIOW:0]` and compute `max_prio = {1'b0, threshold} + 1'b1;` (so `threshold = 3` yields `max_prio = 3'd4`, which no 2-bit `prio[i]` can satisfy).
-* **Status:** *Reproducing with `plic_vip` Phase 3 before applying fix.*
+* **Location:** `rtl/Interrupts/plic/rv_plic_target.sv` lines 48–62.
+* **Root Cause:** `max_prio` was declared as `logic [PRIOW-1:0]` (2 bits when `MAX_PRIO = 3`) and initialized to `max_prio = threshold + 1'b1`. When `threshold = 2'b11` (`3`, intended to mask all interrupts), `2'b11 + 1'b1` wrapped to `2'b00` (`0`), causing `prio[i] >= max_prio` (`prio[i] >= 0`) to evaluate **true for every enabled pending source — including `prio == 0`**.
+* **Why previous tests missed it:** `irq` (`soc_irq_test.sv`) only tested `prio = 1` vs `threshold = 1`, never `threshold = MAX_PRIO` (`3`) or `prio = 0`.
+* **Fix:** Widened `max_prio` to `logic [PRIOW:0]` and zero-extended comparisons (`max_prio = {1'b0, threshold} + 1'b1`, `{1'b0, prio[i]} >= max_prio`), so `threshold = 3` yields `max_prio = 3'd4`, which no 2-bit `prio[i]` can satisfy.
+* **Verification:** Reproduced first with `plic_vip` Phase 3 failing on `thr = 3`, then re-verified with the fix applied.
 
 ---
 

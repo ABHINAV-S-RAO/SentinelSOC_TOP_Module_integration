@@ -33,15 +33,17 @@ exclude -type "ibex_core" -toggle "dummy_instr_*" -comment {SecureIbex=0 / Dummy
 #    - crash_dump_o.*[0] is PC bit 0 (always 0 in RV32IC).
 #    - crash_dump_o.current_pc/next_pc upper bits [30:18] (except bit 28) stay 0 because
 #      testbench memories fit within 256 KB and crash_dump_o is unconnected in sentinel_soc_top.sv.
-exclude -type "ibex_core" -toggle {instr_addr_o[1:0]} -comment {Word-aligned instruction fetch bus; bits [1:0] are always 2'b00 (IbexInstrAddrUnaligned).}
-exclude -type "ibex_core" -toggle {data_addr_o[1:0]} -comment {Word-aligned data bus using data_be_o byte enables; bits [1:0] are always 2'b00 (IbexDataAddrUnaligned).}
+foreach b {0 1} {
+  exclude -type "ibex_core" -toggle "instr_addr_o\[$b\]" -comment {Word-aligned instruction fetch bus; bits [1:0] are always 2'b00 (IbexInstrAddrUnaligned).}
+  exclude -type "ibex_core" -toggle "data_addr_o\[$b\]" -comment {Word-aligned data bus using data_be_o byte enables; bits [1:0] are always 2'b00 (IbexDataAddrUnaligned).}
+}
 exclude -type "ibex_core" -toggle {crash_dump_o.current_pc[0]} -comment {RISC-V PC bit 0 is architecturally 0 (halfword-aligned).}
 exclude -type "ibex_core" -toggle {crash_dump_o.next_pc[0]} -comment {RISC-V PC bit 0 is architecturally 0 (halfword-aligned).}
 exclude -type "ibex_core" -toggle {crash_dump_o.exception_pc[0]} -comment {RISC-V PC bit 0 is architecturally 0 (halfword-aligned).}
-exclude -type "ibex_core" -toggle {crash_dump_o.current_pc[30:29]} -comment {Upper PC bits unused in 256 KB TB / 4 KB SoC memory map; crash_dump_o is unconnected in sentinel_soc_top.sv.}
-exclude -type "ibex_core" -toggle {crash_dump_o.current_pc[27:18]} -comment {Upper PC bits unused in 256 KB TB / 4 KB SoC memory map; crash_dump_o is unconnected in sentinel_soc_top.sv.}
-exclude -type "ibex_core" -toggle {crash_dump_o.next_pc[30:29]} -comment {Upper PC bits unused in 256 KB TB / 4 KB SoC memory map; crash_dump_o is unconnected in sentinel_soc_top.sv.}
-exclude -type "ibex_core" -toggle {crash_dump_o.next_pc[27:18]} -comment {Upper PC bits unused in 256 KB TB / 4 KB SoC memory map; crash_dump_o is unconnected in sentinel_soc_top.sv.}
+foreach b {18 19 20 21 22 23 24 25 26 27 29 30} {
+  exclude -type "ibex_core" -toggle "crash_dump_o.current_pc\[$b\]" -comment {Upper PC bits unused in 256 KB TB / 4 KB SoC memory map; crash_dump_o is unconnected in sentinel_soc_top.sv.}
+  exclude -type "ibex_core" -toggle "crash_dump_o.next_pc\[$b\]" -comment {Upper PC bits unused in 256 KB TB / 4 KB SoC memory map; crash_dump_o is unconnected in sentinel_soc_top.sv.}
+}
 
 # 6. Exclude code coverage on DV functional-coverage bind interfaces inside ibex_core
 #    while preserving their covergroups for functional coverage (5.8).

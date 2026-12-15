@@ -10,5 +10,5 @@ if (! -d $COV_MODEL_DIR) then
 endif
 
 rm -rf jgproject unr_report.txt
-jg -no_gui -batch -tcl cov_flow/unr_sentinel.tcl -proj jgproject |& tee unr_jg.log
+jg -batch -tcl cov_flow/unr_sentinel.tcl -proj jgproject |& tee unr_jg.log
 echo "Done. Check unr_jg.log and $OUT_VREFINE"

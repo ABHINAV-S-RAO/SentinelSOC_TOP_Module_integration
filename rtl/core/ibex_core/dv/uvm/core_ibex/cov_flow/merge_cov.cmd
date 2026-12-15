@@ -11,6 +11,7 @@ if {[file tail [pwd]] eq "cov_dut"} {
   # Recursive (cumulative) and local code coverage text summaries for ibex_core
   report -summary -inst ibex_core -metrics all -all -cumulative on -local off -grading covered -out report_summary_cumulative.txt
   report -summary -inst ibex_core -metrics all -all -cumulative off -local on -grading covered -out report_summary_local.txt
+  report -summary -type * -metrics all -all -grading covered -out report_by_module.txt
   catch { report -summary -inst ibex_core* -metrics all -all -cumulative on -local off -grading covered -out report_children_cumulative.txt }
   # Detailed HTML with exclusion comments for sign-off (5.9)
   report_metrics -out report_metrics_html -overwrite -title IBEX_CORE -detail -metrics all -kind aggregate -source on -exclComments -all

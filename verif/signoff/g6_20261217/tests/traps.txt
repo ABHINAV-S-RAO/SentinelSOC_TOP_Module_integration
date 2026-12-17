@@ -1,0 +1,18 @@
+# traps -- extract of regress_logs/traps.log (3213 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/fw/soc_fw_test.sv(101) @ 11118570000: uvm_test_top [FW_TEST] >>> FIRMWARE 'g6_traps' PASSED: 53 checks, 25 traps <<<
+[FCOV] 6.15 this run: address map 78.0 % (fetch 60.0 %), interrupt sources 30.6 %, boot modes 37.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   14
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

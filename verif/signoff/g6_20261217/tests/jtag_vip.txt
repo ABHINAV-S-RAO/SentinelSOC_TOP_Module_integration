@@ -1,0 +1,25 @@
+# jtag_vip -- extract of regress_logs/jtag_vip.log (3526 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1325) @ 6900000: uvm_test_top [JTAG_TEST] [PASS] Phase 2: IDCODE matched: 0x00000db3 (VIP vector: 0x0000036c)
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1339) @ 6900000: uvm_test_top [JTAG_TEST] [Phase 3] Verifying BYPASS Register (Pattern: 0xA5A55A5A)...
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1355) @ 10260000: uvm_test_top [JTAG_TEST] [PASS] Phase 3: BYPASS 1-cycle shift matched: 0x4b4ab4b4
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1366) @ 10260000: uvm_test_top [JTAG_TEST] [Phase 4] Verifying BYPASS Register (Pattern: 0x12345678)...
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1382) @ 13620000: uvm_test_top [JTAG_TEST] [PASS] Phase 4: BYPASS pattern 2 matched: 0x2468acf0
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1421) @ 16980000: uvm_test_top [JTAG_TEST] [PASS] Phase 5: DTMCS verified! version=1, abits=7, dtmcs=0x00001071 (VIP vector: 0x0000041c)
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1434) @ 16980000: uvm_test_top [JTAG_TEST]  JTAG VERIFICATION SUMMARY: 5 PASSED, 0 FAILED
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(1438) @ 16980000: uvm_test_top [JTAG_TEST]  *** ALL JTAG VERIFICATION TESTS PASSED SUCCESSFULLY! ***
+[FCOV] 6.15 this run: address map 0.0 % (fetch 0.0 %), interrupt sources 0.0 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   38
+UVM_WARNING :    5
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

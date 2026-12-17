@@ -1,0 +1,41 @@
+# full_soc -- extract of regress_logs/full_soc.log (567 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+
+## errors / failures
+
+## result
+[4749715000] UART | [APP] hello from verified firmware in ISRAM
+[4825855000] UART | [APP] running in User mode: TCR write trapped
+[4914955000] UART | [APP] UART data stored to DSRAM (tainted by hardware)
+[4950595000] UART | [APP] SPI2 byte sent
+[5004915000] UART | [APP] CLINT timer interrupt OK
+[5095635000] UART | [APP] PLIC external interrupt OK (APB timer, source 5)
+[5115075000] UART | [APP] PASS
+[5120195000] [PASS] bootrom ran (UART banner)
+[5120195000] [PASS] image read from external SPI flash (45 READ commands)
+[5120195000] [PASS] hardware Ed25519 verification passed
+[5120195000] [PASS] bootrom jumped to ENTRY (first accepted fetch at cycle 462495)
+[5120195000] [PASS] boot_done stayed 0 until the first fetch at ENTRY
+[5120195000] [PASS] HARDWARE set boot_done in the cycle after the ENTRY fetch (entry=462495 boot_done=462496)
+[5120195000] [PASS] ISRAM write lock on at the handoff
+[5120195000] [PASS] no ISRAM write reached the memory while locked (0)
+[5120195000] [PASS] no fetch errors after the handoff -- single entry lets the code run (0)
+[5120195000] [PASS] no BootROM fetch reached the ROM after the handoff (0)
+[5120195000] [PASS] no recovery on a normal boot
+[5120195000] [PASS] power-on to handoff = 462496 cycles < BOOT_WDT_CYCLES 2000000 (23%) [demo image]
+[5120195000] [PASS] firmware running from ISRAM
+[5120195000] [PASS] firmware startup dropped to User mode after the handoff (cycle 467656)
+[5120195000] [PASS] DIFT policy written once in Machine mode before the switch (TCR=00000003 TPR=0000aaaa)
+[5120195000] [PASS] User-mode write to TCR -> illegal-instruction trap, skipped by the handler (DSRAM[3]=2)
+[5120195000] [PASS] TCR/TPR never changed while in User mode (0 change(s))
+[5120195000] [PASS] application still in User mode at the end (interrupts returned to User mode)
+[5120195000] [PASS] peripheral input tainted by hardware: UART word in DSRAM tag=1, constant next to it tag=0
+[5120195000] [PASS] no DIFT violation with the policy armed: tainted UART data never used as an address/jump (0)
+[5120195000] [PASS] SPI #2 transmitted 0xA5 (1 byte(s))
+[5120195000] [PASS] CLINT timer interrupt taken (count=1)
+[5120195000] [PASS] PLIC claimed source 5 (APB timer) (id=5)
+[5120195000] [PASS] firmware result = b007b007
+[5120195000] [PASS] firmware cleared the stale DSRAM data area (0 stale words left)
+[5120195000] [PASS] no errors reported on UART
+[full_soc_tb] TEST PASSED -- power-on reset to verified firmware running
+[FCOV] 6.15 this run: address map 57.0 % (fetch 40.0 %), interrupt sources 25.0 %, boot modes 37.5 %

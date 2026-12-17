@@ -1,0 +1,56 @@
+# clint_vip -- extract of regress_logs/clint_vip.log (1991 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 18880000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004000 be=1111 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 18920000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 18950000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] matrix (1,1) again: msip=1 (exp 1), mtip=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 18980000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02000000 be=1111 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19010000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] clearing msip preserves mtip: msip=0 (exp 0), mtip=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19040000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19080000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004000 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19120000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19150000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] quiesced to (0,0): msip=0 (exp 0), mtip=0 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19180000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19220000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004000 be=1111 wd=cafebabe err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19260000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=deadbeef err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19300000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02000000 be=1111 wd=00000001 err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19340000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 02000004: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19380000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 02000004: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19420000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 02000008: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19460000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 02000008: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19500000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 02003ffc: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19540000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 02003ffc: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19580000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 02004008: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19620000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 02004008: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19660000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 0200bff4: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19700000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 0200bff4: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19740000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 0200c000: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19780000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 0200c000: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19820000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped R 0200fffc: err=1 (exp 1) rdata=00000000 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19860000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] Unmapped W 0200fffc: err=1 (exp 1)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19900000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] R 02000000 err=0 (rdata=00000001)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19900000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] MSIP uncorrupted (got 00000001)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19940000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] R 02004000 err=0 (rdata=cafebabe)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19940000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] MTIMECMP_LO uncorrupted (got cafebabe)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19980000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] R 02004004 err=0 (rdata=deadbeef)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 19980000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] MTIMECMP_HI uncorrupted (got deadbeef)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 20020000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02000000 be=1111 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 20060000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 20100000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004000 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 20140000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] W 02004004 be=1111 wd=ffffffff err=0
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(120) @ 20170000: uvm_test_top.cpu_agent.sequencer@@seq [CLINT] [PASS] final quiesce: msip=0 (exp 0), mtip=0 (exp 0)
+UVM_INFO verif/vip_verif/tests/soc_clint_test.sv(476) @ 20170000: uvm_test_top [CLINT] >>> CLINT TEST PASSED: 384 checks <<<
+[FCOV] 6.15 this run: address map 31.7 % (fetch 0.0 %), interrupt sources 11.1 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO : 1561
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

@@ -1,0 +1,56 @@
+# regs -- extract of regress_logs/regs.log (6674 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   RBR_THR                10503000   RO (RBR) / WO (THR)            PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   IER                    10503004   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   IIR_FCR                10503008   RO (IIR) / WO (FCR)            PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   LCR                    1050300c   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   MCR                    10503010   RO (not implemented)           PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   LSR                    10503014   RO                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   MSR                    10503018   RO (not implemented)           PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   SCR                    1050301c   RO (not implemented)           PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   DLL                    10503000   RW (DLAB=1)                    PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] UART   DLM                    10503004   RW (DLAB=1)                    PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADDIR                 10600000   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADIN                  10600008   RO                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADOUT                 1060000c   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADOUTSET              10600010   WO (set bits)                  PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADOUTCLR              10600014   WO (clear bits)                PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTEN                  10600018   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTTYPE0               1060001c   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTTYPE1               10600020   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTSTATUS              10600024   RC (read clears)               PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG0                10600028   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG1                1060002c   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG2                10600030   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG3                10600034   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADDIR_HI              10600038   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   GPIOEN_HI              1060003c   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADIN_HI               10600040   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADOUT_HI              10600044   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADOUTSET_HI           10600048   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADOUTCLR_HI           1060004c   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTEN_HI               10600050   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTTYPE2               10600054   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTTYPE3               10600058   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   INTSTATUS_HI           1060005c   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG4                10600060   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG5                10600064   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG6                10600068   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   PADCFG7                1060006c   RO (pads 32-63 absent)         PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(397) @ 61260000: uvm_test_top [REG] GPIO   GPIOEN                 10600004   RW                             PASS
+UVM_INFO verif/vip_verif/tests/soc_reg_test.sv(402) @ 61260000: uvm_test_top [REG] >>> REGISTER TEST PASSED: 94 registers, 1423 checks <<<
+[FCOV] 6.15 this run: address map 63.4 % (fetch 0.0 %), interrupt sources 27.8 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO : 6193
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

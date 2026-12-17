@@ -1,0 +1,46 @@
+# dift_dbg -- extract of regress_logs/dift_dbg.log (8744 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+
+## errors / failures
+
+## result
+[2143655 ns] [PASS]    D-TAG: firmware (non-debug) store into DSRAM is clean
+[2205215 ns] [PASS]    D-TAG: debugger-written GPR tagged UNTRUSTED, same rule as DSRAM (D06a)
+[2232575 ns] [PASS]    D-TAG: debugger store into DSRAM lands (err=0 mem=0badda7a)
+[2232575 ns] [PASS]    D-TAG: debugger store into DSRAM tagged UNTRUSTED (tag=1)
+[2253195 ns] [PASS]    D-TAG: firmware stores after resume are clean again
+[2273805 ns] [PASS]    D-PRIV: firmware boot_done=0 (requested 0)
+[2273805 ns] [PASS]    D-PRIV: boot GPR tags {s1,t1,a0,s0}=0000 (expected 0000)
+[2273805 ns] [PASS]    D-PRIV: firmware programmed TCR=00000000 TPR=0000aaaa
+[2294325 ns] [PASS]    D-PRIV: halt during boot phase (boot_done=0)
+[2369565 ns] [PASS]    D-PRIV: debugger write to CTRL0 (isram_lock) denied (err=3 lock=0)
+[2403765 ns] [PASS]    D-PRIV: debugger write to CTRL1 (boot_done) denied (err=3 boot_done=0)
+[2451645 ns] [PASS]    D-PRIV: debugger read of BOOT_STATUS allowed (err=0 val=00000000)
+[2526885 ns] [PASS]    D-PRIV: debugger write to ISRAM denied outside recovery (err=3 isram[0]=00000013)
+[2554245 ns] [PASS]    D-PRIV: debugger read of ISRAM allowed (err=0)
+[2764235 ns] [PASS]    D-PRIV: boot watchdog paused while halted in boot phase (no false recovery)
+[2805365 ns] [PASS]    C-SBA: firmware boot_done=1 (requested 1)
+[2805365 ns] [PASS]    C-SBA: boot GPR tags {s1,t1,a0,s0}=0000 (expected 0000)
+[2805365 ns] [PASS]    C-SBA: firmware programmed TCR=00000000 TPR=0000aaaa
+[2812205 ns] [PASS]    C-SBA: sbcs advertises no SBA: sbasize=0, sbaccess*=0 (sbcs=20040000)
+[2839565 ns] [PASS]    C-SBA: forced SBA access ignored: sbbusy=0, no bus request (sbcs=20140000)
+[2887445 ns] [PASS]    C-SBA: execution-based debug still works after SBA poke
+[2922395 ns] [PASS]    R-STRAP: strap -> recovery, hart halted (allhalted=1)
+[2922395 ns] [PASS]    R-STRAP: no bootrom instruction executed (exceptions=0)
+[2949755 ns] [PASS]    R-STRAP: halted at the reset vector before executing it (dpc=00000080)
+[3154955 ns] [PASS]    R-STRAP: debugger loaded recovery image into ISRAM (failed words=0)
+[3209675 ns] [PASS]    R-STRAP: CSR writes stay blocked in recovery
+[3237035 ns] [PASS]    R-STRAP: STATUS0 recovery_mode=1 recovery_wdt=0 (STATUS0=00000004)
+[3298065 ns] [PASS]    R-STRAP: UNVERIFIED image does not execute: fetch faults (exceptions=1225 mark=00000000)
+[3318585 ns] [PASS]    R-STRAP: core still haltable after refused ISRAM fetch (no bus wedge)
+[3359715 ns] [PASS]    R-STRAP: VERIFIED recovery image runs from ISRAM (mark=600db007)
+[3407595 ns] [PASS]    R-STRAP: ndmreset in recovery -> halted at reset vector again (dpc=00000080 exc=0)
+[3415185 ns] [PASS]    R-WDT: no recovery right after POR without strap
+[3613545 ns] [PASS]    R-WDT: boot watchdog -> recovery + halt after faulty bootrom ran (allhalted=1 exceptions=6666)
+[3613545 ns] [PASS]    R-WDT: ISRAM image survived power-on reset (model)
+[3661425 ns] [PASS]    R-WDT: STATUS0 recovery_mode=1 recovery_wdt=1 (STATUS0=0000000d)
+[3702585 ns] [PASS]    R-WDT: recovery image runs after watchdog recovery
+[3920305 ns] [PASS]    R-NORMAL: good bootrom: boot_done set, no recovery, hart running
+[3988705 ns] [PASS]    R-NORMAL: STATUS0 recovery bits clear on normal boot (STATUS0=00000001)
+ [dift_dbg_tb] TEST PASSED -- debug spec + DIFT interaction + JTAG recovery (legacy verify pin)                              
+[FCOV] 6.15 this run: address map 44.6 % (fetch 80.0 %), interrupt sources 5.6 %, boot modes 62.5 %

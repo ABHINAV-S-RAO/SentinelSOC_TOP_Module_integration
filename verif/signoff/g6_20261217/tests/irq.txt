@@ -1,0 +1,56 @@
+# irq -- extract of regress_logs/irq.log (1128 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 10720000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: disabled source does not reach the core (enable masking)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 10800000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: enable register reads back bit 5 (enable=020)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 10890000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: enabled -> irq_external to the core
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 11010000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: threshold = priority masks it
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 11130000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: threshold 0 -> asserted again
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 11160000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: claim returns ID 5 (got 5)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 11250000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: after claim irq_external drops
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 11510000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: source line low after clearing it at the peripheral
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 11960000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] Timer: after complete nothing re-pends (pending=000 irq_external=0)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13420000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: event sets PLIC pending bit 8 (pending=100)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13420000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: disabled source does not reach the core (enable masking)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13500000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: enable register reads back bit 8 (enable=100)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13590000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: enabled -> irq_external to the core
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13710000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: threshold = priority masks it
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13830000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: threshold 0 -> asserted again
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13860000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: claim returns ID 8 (got 8)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 13950000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: after claim irq_external drops
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 14150000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: source line low after clearing it at the peripheral
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 14600000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] DIFT: after complete nothing re-pends (pending=000 irq_external=0)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16100000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: event sets PLIC pending bit 1 (pending=002)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16100000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: disabled source does not reach the core (enable masking)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16180000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: enable register reads back bit 1 (enable=002)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16270000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: enabled -> irq_external to the core
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16390000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: threshold = priority masks it
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16510000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: threshold 0 -> asserted again
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16540000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: claim returns ID 1 (got 1)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16630000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: after claim irq_external drops
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 16890000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: source line low after clearing it at the peripheral
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 17340000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] UART: after complete nothing re-pends (pending=000 irq_external=0)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 21530000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] higher priority wins (GPIO 3 vs SPI #2 1): claimed 4 then 2 (expected 4 first)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 21560000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] higher priority wins (GPIO 3 vs SPI #2 1): both completed, nothing left
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 25790000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] equal priority -> lower ID wins (QSPI vs GPIO): claimed 3 then 4 (expected 3 first)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 25820000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] equal priority -> lower ID wins (QSPI vs GPIO): both completed, nothing left
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 26150000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] CLINT: timer IRQ not yet (mtime < mtimecmp)
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 34150000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] CLINT: timer IRQ once mtime >= mtimecmp
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 34270000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] CLINT: timer IRQ clears when mtimecmp is moved
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 34390000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] CLINT: msip = 1 raises the software IRQ
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(91) @ 34510000: uvm_test_top.cpu_agent.sequencer@@seq [IRQ] [PASS] CLINT: msip = 0 clears it
+UVM_INFO verif/vip_verif/tests/soc_irq_test.sv(328) @ 34510000: uvm_test_top [IRQ] >>> IRQ TEST PASSED: 70 checks <<<
+[FCOV] 6.15 this run: address map 46.1 % (fetch 0.0 %), interrupt sources 100.0 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  700
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

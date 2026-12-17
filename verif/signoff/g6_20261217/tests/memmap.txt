@@ -1,0 +1,56 @@
+# memmap -- extract of regress_logs/memmap.log (1213 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 1780000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLINT mtimecmp hi reset            R 02004004 : err=0 rdata=ffffffff
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 1820000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLINT mtime lo                     R 0200bff8 : err=0 rdata=00000041
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 1860000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLINT mtime hi                     R 0200bffc : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 1900000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLINT unmapped offset              R 02000008 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 1940000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] past CLINT window                  R 02010000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 1980000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC priority[1] = 0               R 0c000004 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2020000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC priority[1] write             W 0c000004 : err=0
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2060000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC priority[1] read-back         R 0c000004 : err=0 rdata=00000003
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2100000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC priority[1] restore           W 0c000004 : err=0
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2140000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC pending                       R 0c001000 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2180000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC enable = 0                    R 0c002000 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2220000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC threshold = 0                 R 0c200000 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2260000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] PLIC unmapped offset               R 0c000100 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2300000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] past PLIC window (4 MB)            R 0c400000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2340000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] QSPI (0x1050_0000)                 R 10500000 : err=0 rdata=00000001
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2380000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] Timer 0 VALUE                      R 10501000 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2420000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] Timer 0 CMP write                  W 10501008 : err=0
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2460000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] Timer 0 CMP read-back              R 10501008 : err=0 rdata=00001234
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2500000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] Timer 0 CMP restore                W 10501008 : err=0
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2540000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] SPI #2 (0x1050_2000)               R 10502000 : err=0 rdata=00000001
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2580000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] UART LSR (0x1050_3014)             R 10503014 : err=0 rdata=00000060
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2620000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLK_RST CLK_EN (0x1050_4000)       R 10504000 : err=0 rdata=00000003
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2660000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLK_RST RST_STATUS                 R 10504004 : err=0 rdata=0000003e
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2700000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLK_RST RST_STATUS (RO write)      W 10504004 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2740000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] CLK_RST unmapped offset            R 10504008 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2780000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] GPIO (0x1060_0000)                 R 10600000 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2820000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] APB, no peripheral 0x1000_0000     R 10000000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2860000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] APB, no peripheral 0x1050_5000     R 10505000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2900000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] APB, past GPIO 0x1060_1000         R 10601000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2940000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] APB, no peripheral (write)         W 10505000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 2980000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] Debug module data0                 R 1a110380 : err=0 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3020000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] APB, past debug module             R 1a120000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3060000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] unmapped 0x2000_0000               R 20000000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3100000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] unmapped 0x2000_0000 (write)       W 20000000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3140000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] unmapped 0x8000_0000               R 80000000 : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3180000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] unmapped 0xFFFF_FFFC               R fffffffc : err=1
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3220000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] DSRAM after error responses write  W 00020010 : err=0
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(62) @ 3260000: uvm_test_top.cpu_agent.sequencer@@seq [MEMMAP] [PASS] DSRAM after error responses read-back R 00020010 : err=0 rdata=600db05e
+UVM_INFO verif/vip_verif/tests/soc_memmap_test.sv(181) @ 3260000: uvm_test_top [MEMMAP] >>> MEMMAP PASSED: 65 accesses, every range hit, every unmapped access returned the error <<<
+[FCOV] 6.15 this run: address map 86.6 % (fetch 0.0 %), interrupt sources 0.0 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  342
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

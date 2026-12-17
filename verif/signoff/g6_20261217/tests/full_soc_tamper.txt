@@ -1,0 +1,16 @@
+# full_soc_tamper -- extract of regress_logs/full_soc_tamper.log (287 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+
+## errors / failures
+
+## result
+[20030195000] [PASS] bootrom ran (UART banner)
+[20030195000] [PASS] image read from external SPI flash (45 READ commands)
+[20030195000] [PASS] tampered image rejected by the ROM
+[20030195000] [PASS] boot_done never set for a tampered image
+[20030195000] [PASS] bootrom never jumped to the firmware
+[20030195000] [PASS] tampered firmware never executed
+[20030195000] [PASS] boot watchdog (2000000 cycles) put the SoC into JTAG recovery (recovery=1 by_wdt=1)
+[20030195000] [PASS] core halted for the debugger (debug mode)
+[full_soc_tb] TEST PASSED (+TAMPER) -- tampered firmware rejected, never executed, watchdog -> recovery
+[FCOV] 6.15 this run: address map 45.3 % (fetch 40.0 %), interrupt sources 0.0 %, boot modes 37.5 %

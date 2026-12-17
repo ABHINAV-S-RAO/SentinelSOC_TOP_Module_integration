@@ -1,0 +1,18 @@
+# bytes -- extract of regress_logs/bytes.log (1255 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/tests/soc_bytes_test.sv(236) @ 8660000: uvm_test_top [BYTES] >>> BYTES TEST PASSED: 200 checks <<<
+[FCOV] 6.15 this run: address map 43.8 % (fetch 0.0 %), interrupt sources 0.0 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  826
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

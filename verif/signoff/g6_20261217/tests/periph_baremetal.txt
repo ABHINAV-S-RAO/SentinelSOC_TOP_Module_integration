@@ -1,0 +1,18 @@
+# periph_baremetal -- extract of regress_logs/periph_baremetal.log (4032 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/fw/soc_fw_test.sv(101) @ 11165050000: uvm_test_top [FW_TEST] >>> FIRMWARE 'g6_periph_baremetal' PASSED: 29 checks, 7 traps <<<
+[FCOV] 6.15 this run: address map 60.9 % (fetch 40.0 %), interrupt sources 72.2 %, boot modes 37.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   36
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

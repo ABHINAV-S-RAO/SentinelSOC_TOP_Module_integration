@@ -1,0 +1,17 @@
+# gpio_vip -- extract of regress_logs/gpio_vip.log (9415 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+[FCOV] 6.15 this run: address map 28.1 % (fetch 0.0 %), interrupt sources 5.6 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO : 8984
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

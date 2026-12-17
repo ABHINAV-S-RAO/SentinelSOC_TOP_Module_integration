@@ -1,0 +1,7 @@
+# obi_stall_rst -- extract of regress_logs/obi_stall_rst.log (510 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+
+## errors / failures
+
+## result
+ALL TESTS PASSED

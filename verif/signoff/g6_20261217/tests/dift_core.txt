@@ -1,0 +1,46 @@
+# dift_core -- extract of regress_logs/dift_core.log (1867 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+
+## errors / failures
+
+## result
+[PASS] Test 60: K5 ANDI LOGICAL_CHECK_S1 fires
+[PASS] Test 61: K6 SRLI SHIFT_CHECK_S1 fires
+[PASS] Test 62: K7 SRAI SHIFT_CHECK_S1 fires
+[PASS] Test 63: K8 SLTI OR propagation
+[PASS] Test 64: K9 XORI OR propagation
+[PASS] Test 65: K10 SRLI OR propagation
+[PASS] Test 66: K11 SRAI OR propagation
+[PASS] Test 67: L1 MULH INTEGER_CHECK_S1 fires
+[PASS] Test 68: L2 MULHSU INTEGER_CHECK_S1 fires
+[PASS] Test 69: L3 MULHU INTEGER_CHECK_S1 fires
+[PASS] Test 70: L4 DIVU INTEGER_CHECK_D fires
+[PASS] Test 71: L5 REMU INTEGER_CHECK_D fires
+[PASS] Test 72: M1 SRL SHIFT_CHECK_S1 fires
+[PASS] Test 73: M2 SRA SHIFT_CHECK_S1 fires
+[PASS] Test 74: M3 SLTU COMPARISON_CHECK_S1 fires
+[PASS] Test 75: M4 SUB INTEGER_CHECK_S1 fires
+[PASS] Test 76: N1 SW LOADSTORE_CHECK_DA+S fires at the store, store blocked
+[PASS] Test 77: N2 AUIPC LOADSTORE_CHECK_D clean no exception
+[PASS] Test 78: N3 LUI LOADSTORE_CHECK_D clean no exception
+[PASS] Test 79: O1 Load EN_SRC=1 EN_ADDR=0 data tag propagates
+[PASS] Test 80: O2 Load EN_SRC=0 EN_ADDR=1 data masked
+[PASS] Test 81: O3 Load AND both=1 => tag=1
+[PASS] Test 82: O4 Load AND addr=1 data=0 => tag=0
+[PASS] Test 83: P1 OR  EN_SRC=1 EN_DST=0, data tainted store tag=1
+[PASS] Test 84: P2 OR  EN_SRC=0 EN_DST=1, data tainted store tag=0
+[PASS] Test 85: P3 OR  EN_SRC=0 EN_DST=1, addr tainted store tag=1
+[PASS] Test 86: P4 OR  EN_SRC=1 EN_DST=0, addr tainted store tag=0
+[PASS] Test 87: P5 AND both enabled, both tainted store tag=1
+[PASS] Test 88: P6 AND both enabled, data only store tag=0
+[PASS] Test 89: P7 CLEAR, both tainted store tag=0
+[PASS] Test 90: P8 OLD keeps the data tag store tag=1
+[PASS] Test 91: P9 OR  both enabled, clean store tag=0
+[PASS] Test 92: Q1 Tag RF diversity: multiple registers tainted
+[PASS] Test 93: Q2 Tag RF diversity: registers cleared (toggle 1->0)
+[PASS] Test 94: R1 ADD both tainted AND=1
+[PASS] Test 95: R2 ADD both tainted OR=1
+[PASS] Test 96: R3 ADD both tainted CLEAR=0
+[PASS] Test 97: S1 JAL JUMP_CHECK_S2 no source => no exception
+  PASSED : 97
+ALL TESTS PASSED

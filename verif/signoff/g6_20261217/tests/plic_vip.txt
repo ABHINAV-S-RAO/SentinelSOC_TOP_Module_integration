@@ -1,0 +1,56 @@
+# plic_vip -- extract of regress_logs/plic_vip.log (1138 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15200000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15240000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000002 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15280000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000003 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15320000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000004 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15360000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000005 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15400000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000006 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15440000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000007 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15480000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000008 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15520000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000009 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15560000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=0000000a err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15600000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=0000000b err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15640000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=0000000c err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15680000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=0000000d err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15720000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=0000000e err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15760000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=0000000f err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15980000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] R 0c001000 err=0 (rdata=00000000)
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 15980000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] completing every ID except UART (0,2..15) leaves UART gateway active
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16020000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000001 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16140000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] R 0c001000 err=0 (rdata=00000002)
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16140000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] complete with level IRQ still high immediately re-pends
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16180000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] R 0c200004 err=0 (rdata=00000001)
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16180000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] second UART claim returns 1 (got 1)
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16220000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 10503004 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16260000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] R 10503008 err=0 (rdata=000000c4)
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16480000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c200004 wd=00000001 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16700000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] R 0c001000 err=0 (rdata=00000000)
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16700000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] UART cleanly cleared after quiesce + complete
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16740000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c002000 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16780000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] W 0c000004 wd=00000000 err=0
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16820000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Write to RO PLIC_PEND returns err=1
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16860000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped R 0c000034: err=1 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16900000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped W 0c000034: err=1
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16940000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped R 0c000100: err=1 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 16980000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped W 0c000100: err=1
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 17020000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped R 0c002004: err=1 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 17060000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped W 0c002004: err=1
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 17100000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped R 0c200008: err=1 rdata=00000000
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(111) @ 17140000: uvm_test_top.cpu_agent.sequencer@@seq [PLIC] [PASS] Unmapped W 0c200008: err=1
+UVM_INFO verif/vip_verif/tests/soc_plic_test.sv(453) @ 17140000: uvm_test_top [PLIC] >>> PLIC TEST PASSED: 168 checks <<<
+[FCOV] 6.15 this run: address map 43.4 % (fetch 0.0 %), interrupt sources 61.1 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  708
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

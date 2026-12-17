@@ -1,0 +1,56 @@
+# uart_vip -- extract of regress_logs/uart_vip.log (2484 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+	-svseed 1
+
+## errors / failures
+
+## result
+START BIT DETECTED IN RECEIVER: ASSERTION PASS
+DATA WIDTH MATCH DETECTED IN RECEIVER: ASSERTION PASS
+STOP BIT DETECTED IN RECEIVER: ASSERTION PASS
+xmsim: *N,ASRTST (./verif/vip/uart_avip/src/hdlTop/uartRxAgentBfm/UartRxAssertions.sv,139): (time 37056450 NS) Assertion sentinel_soc_vip_uvm_top.u_uart_rx_bfm.uartRxMonitorBfm.RecievingAssertions.IF_THERE_IS_FALLINGEDGE_ASSERTION_PASS has passed
+START BIT DETECTED IN RECEIVER: ASSERTION PASS
+DATA WIDTH MATCH DETECTED IN RECEIVER: ASSERTION PASS
+STOP BIT DETECTED IN RECEIVER: ASSERTION PASS
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59156500000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [8N1[0]] PASS: received 0x55
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59160080000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [8N1[1]] PASS: received 0xaa
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59163660000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [8N1[2]] PASS: received 0x00
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59167240000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [8N1[3]] PASS: received 0xff
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59170820000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [8N1[4]] PASS: received 0xa5
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59173480000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [WIDTH_5] PASS: received 0x15
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59176460000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [WIDTH_6] PASS: received 0x15
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59179760000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [WIDTH_7] PASS: received 0x55
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59183380000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [WIDTH_8] PASS: received 0xd5
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59187320000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [PARITY_GOOD] PASS: received 0x3c
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59191220000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [PARITY_BAD] PASS: received 0xc3
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59250760000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_0] PASS: received 0x10
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251320000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_1] PASS: received 0x11
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251400000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_2] PASS: received 0x12
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251480000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_3] PASS: received 0x13
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251560000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_4] PASS: received 0x14
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251640000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_5] PASS: received 0x15
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251720000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_6] PASS: received 0x16
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251800000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_7] PASS: received 0x17
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251880000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_8] PASS: received 0x18
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59251960000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_9] PASS: received 0x19
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252040000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_10] PASS: received 0x1a
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252120000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_11] PASS: received 0x1b
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252200000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_12] PASS: received 0x1c
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252280000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_13] PASS: received 0x1d
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252360000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_14] PASS: received 0x1e
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252440000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_POP_15] PASS: received 0x1f
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59252520000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [FIFO_WRAP_16] PASS: received 0xe7
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(521) @ 59259720000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] FCR RX FIFO clear PASS
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(534) @ 59259960000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_IRQ] No spurious RDA IRQ with empty RX FIFO: PASS
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(434) @ 59263680000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_RX] [RDA_IRQ_POP] PASS: received 0x5a
+UVM_INFO verif/vip_verif/sentinel_soc_vip_uvm_pkg.sv(574) @ 59264160000: uvm_test_top.cpu_agent.sequencer@@rx_seq [UART_IRQ] THRE interrupt assert & IIR-read clear PASS
+[FCOV] 6.15 this run: address map 28.1 % (fetch 0.0 %), interrupt sources 5.6 %, boot modes 12.5 %
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO : 1003
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id

@@ -1,0 +1,153 @@
+<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><>
+<> User: ibexcore
+
+Host: ece.nitk.edu.in
+
+Report date: Thu 17 Dec 2026 10:33:05 IST
+
+Report options: -detail -metrics covergroup -out regress_logs/func_coverage.txt -all
+
+Coverage database path: /home/ibexcore/project/test/debug_test/SentinelSOC_TOP_Module_integration/cov_work/g6_merged
+
+Coverage model files: /home/ibexcore/project/test/debug_test/SentinelSOC_TOP_Module_integration/cov_work/g6_merged/icc_6852ece6_73ff3928.ucm
+
+Coverage data files: /home/ibexcore/project/test/debug_test/SentinelSOC_TOP_Module_integration/cov_work/g6_merged/icc_6852ece6_73ff3928.ucd
+
+CCF files:  None
+
+
+Coverage database date: Thu 17 Dec 2026 10:27:48 IST
+
+*** There were no refinement files applied ***
+
+ <>
+<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><>
+
+Coverage Table Legend
+---------------------
+  EXCL       excluded using refinement rule
+  P-EXCL     excluded from parent
+  U-EXCL     excluded and unreachable by IEV
+  T-EXCL     excluded from type
+  S-EXCL     smart excluded using refinement rule
+  EXCL(S)    smart indirect excluded
+  EMPTY      all children are excluded
+  CONST      marked constant during simulation
+  IGN        marked ignored during simulation
+  UNG        marked ungradeable during simulation
+  DES        marked deselected during simulation
+  UNR        marked unreachable by IEV
+  UNG-Expr   expression marked ungradeable during simulation
+  UNG-Toggle toggle marked ungradeable during simulation
+
+
+Covered+Uncovered+Excluded+UNR CoverGroup Detail Report, Instance Based
+=======================================================================
+
+Instance name: final_soc_top.u_func_cov
+Type name: soc_func_cov
+File name: /home/ibexcore/project/test/debug_test/SentinelSOC_TOP_Module_integration/verif/cov/soc_func_cov.sv
+Number of covered cover bins: 85 of 85
+Number of uncovered cover bins: 0 of 85
+Number of excluded cover bins: 0
+
+Name                           Average, Covered Grade         Line  Source Code                    
+---------------------------------------------------------------------------------------------------
+u_cg_addr                      100.00%, 100.00% (57/57)       82    covergroup cg_addr with function sample(region_e rg, bit is_wr, err_e ek); 
+|--cp_region                   100.00% (16/16)                84    cp_region : coverpoint rg;     
+| |--auto[R_BOOTROM]           100.00% (2015/1)               84    cp_region : coverpoint rg;     
+| |--auto[R_ISRAM]             100.00% (11288/1)              84    cp_region : coverpoint rg;     
+| |--auto[R_DSRAM]             100.00% (356581/1)             84    cp_region : coverpoint rg;     
+| |--auto[R_CTRL]              100.00% (180/1)                84    cp_region : coverpoint rg;     
+| |--auto[R_BUF]               100.00% (56/1)                 84    cp_region : coverpoint rg;     
+| |--auto[R_VERIFY]            100.00% (1681906/1)            84    cp_region : coverpoint rg;     
+| |--auto[R_CLINT]             100.00% (555/1)                84    cp_region : coverpoint rg;     
+| |--auto[R_PLIC]              100.00% (587/1)                84    cp_region : coverpoint rg;     
+| |--auto[R_QSPI]              100.00% (110933/1)             84    cp_region : coverpoint rg;     
+| |--auto[R_TIMER]             100.00% (543/1)                84    cp_region : coverpoint rg;     
+| |--auto[R_SPI2]              100.00% (2324/1)               84    cp_region : coverpoint rg;     
+| |--auto[R_UART]              100.00% (78182/1)              84    cp_region : coverpoint rg;     
+| |--auto[R_GPIO]              100.00% (2700/1)               84    cp_region : coverpoint rg;     
+| |--auto[R_DBG]               100.00% (563394/1)             84    cp_region : coverpoint rg;     
+| |--auto[R_APB_HOLE]          100.00% (57/1)                 84    cp_region : coverpoint rg;     
+| |--auto[R_UNMAPPED]          100.00% (120/1)                84    cp_region : coverpoint rg;     
+|--cp_dir                      100.00% (2/2)                  85    cp_dir    : coverpoint is_wr { bins read = {0}; bins write = {1}; } 
+| |--read                      100.00% (2251748/1)            85    cp_dir    : coverpoint is_wr { bins read = {0}; bins write = {1}; } 
+| |--write                     100.00% (559673/1)             85    cp_dir    : coverpoint is_wr { bins read = {0}; bins write = {1}; } 
+|--cp_error                    100.00% (7/7)                  87    cp_error  : coverpoint ek {    
+| |--unmapped                  100.00% (120/1)                88    bins unmapped      = {E_UNMAPPED}; 
+| |--apb_hole                  100.00% (50/1)                 89    bins apb_hole      = {E_APB_HOLE}; 
+| |--buf_unimpl                100.00% (56/1)                 90    bins buf_unimpl    = {E_BUF};  
+| |--bootrom_write             100.00% (45/1)                 91    bins bootrom_write = {E_BOOTROM_WR}; 
+| |--priv_denied               100.00% (9/1)                  92    bins priv_denied   = {E_PRIV_DENIED}; 
+| |--isram_locked              100.00% (14/1)                 93    bins isram_locked  = {E_ISRAM_LOCKED}; 
+| |--bad_offset                100.00% (64/1)                 94    bins bad_offset    = {E_BAD_OFFSET}; 
+|--x_region_dir                100.00% (32/32)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_BOOTROM],read      100.00% (1970/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_BOOTROM],write     100.00% (45/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_ISRAM],read        100.00% (1700/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_ISRAM],write       100.00% (9588/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_DSRAM],read        100.00% (7036/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_DSRAM],write       100.00% (349545/1)             86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_CTRL],read         100.00% (101/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_CTRL],write        100.00% (79/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_BUF],read          100.00% (45/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_BUF],write         100.00% (11/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_VERIFY],read       100.00% (1681823/1)            86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_VERIFY],write      100.00% (83/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_CLINT],read        100.00% (198/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_CLINT],write       100.00% (357/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_PLIC],read         100.00% (235/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_PLIC],write        100.00% (352/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_QSPI],read         100.00% (104981/1)             86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_QSPI],write        100.00% (5952/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_TIMER],read        100.00% (231/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_TIMER],write       100.00% (312/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_SPI2],read         100.00% (2004/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_SPI2],write        100.00% (320/1)                86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_UART],read         100.00% (74715/1)              86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_UART],write        100.00% (3467/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_GPIO],read         100.00% (1335/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_GPIO],write        100.00% (1365/1)               86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_DBG],read          100.00% (375282/1)             86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_DBG],write         100.00% (188112/1)             86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_APB_HOLE],read     100.00% (19/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_APB_HOLE],write    100.00% (38/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_UNMAPPED],read     100.00% (73/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+| |--auto[R_UNMAPPED],write    100.00% (47/1)                 86    x_region_dir : cross cp_region, cp_dir; 
+u_cg_fetch                     100.00%, 100.00% (5/5)         101   covergroup cg_fetch with function sample(fetch_e fk); 
+|--cp_fetch                    100.00% (5/5)                  103   cp_fetch : coverpoint fk {     
+| |--bootrom                   100.00% (13553433/1)           104   bins bootrom        = {F_BOOTROM}; 
+| |--isram                     100.00% (953725/1)             105   bins isram          = {F_ISRAM}; 
+| |--debug_rom                 100.00% (2452440/1)            106   bins debug_rom      = {F_DBG}; 
+| |--bootrom_denied            100.00% (18667/1)              107   bins bootrom_denied = {F_BOOTROM_DENIED}; 
+| |--isram_denied              100.00% (2634/1)               108   bins isram_denied   = {F_ISRAM_DENIED}; 
+u_cg_irq                       100.00%, 100.00% (15/15)       113   covergroup cg_irq with function sample(int line, int claimed); 
+|--cp_raised                   100.00% (9/9)                  115   cp_raised : coverpoint line {  
+| |--uart                      100.00% (9/1)                  116   bins uart = {0}; bins spi2 = {1}; bins qspi = {2}; bins gpio = {3}; 
+| |--spi2                      100.00% (13/1)                 116   bins uart = {0}; bins spi2 = {1}; bins qspi = {2}; bins gpio = {3}; 
+| |--qspi                      100.00% (10/1)                 116   bins uart = {0}; bins spi2 = {1}; bins qspi = {2}; bins gpio = {3}; 
+| |--gpio                      100.00% (41/1)                 116   bins uart = {0}; bins spi2 = {1}; bins qspi = {2}; bins gpio = {3}; 
+| |--timer                     100.00% (27/1)                 117   bins timer = {4}; bins dift = {5}; bins clint_timer = {6}; 
+| |--dift                      100.00% (11/1)                 117   bins timer = {4}; bins dift = {5}; bins clint_timer = {6}; 
+| |--clint_timer               100.00% (13/1)                 117   bins timer = {4}; bins dift = {5}; bins clint_timer = {6}; 
+| |--clint_soft                100.00% (11/1)                 118   bins clint_soft = {7}; bins external = {8}; 
+| |--external                  100.00% (40/1)                 118   bins clint_soft = {7}; bins external = {8}; 
+|--cp_claimed                  100.00% (6/6)                  121   cp_claimed : coverpoint claimed { 
+| |--uart                      100.00% (5/1)                  122   bins uart = {1}; bins spi2 = {2}; bins qspi = {3}; bins gpio = {4}; 
+| |--spi2                      100.00% (5/1)                  122   bins uart = {1}; bins spi2 = {2}; bins qspi = {3}; bins gpio = {4}; 
+| |--qspi                      100.00% (2/1)                  122   bins uart = {1}; bins spi2 = {2}; bins qspi = {3}; bins gpio = {4}; 
+| |--gpio                      100.00% (9/1)                  122   bins uart = {1}; bins spi2 = {2}; bins qspi = {3}; bins gpio = {4}; 
+| |--timer                     100.00% (13/1)                 123   bins timer = {5}; bins dift = {8}; 
+| |--dift                      100.00% (1/1)                  123   bins timer = {5}; bins dift = {8}; 
+u_cg_boot                      100.00%, 100.00% (8/8)         133   covergroup cg_boot with function sample(boot_e ev); 
+|--cp_boot                     100.00% (8/8)                  135   cp_boot : coverpoint ev;       
+| |--auto[B_STRAP_NORMAL]      100.00% (35/1)                 135   cp_boot : coverpoint ev;       
+| |--auto[B_STRAP_RECOVERY]    100.00% (2/1)                  135   cp_boot : coverpoint ev;       
+| |--auto[B_NORMAL_BOOT]       100.00% (32/1)                 135   cp_boot : coverpoint ev;       
+| |--auto[B_SIG_ACCEPTED]      100.00% (27/1)                 135   cp_boot : coverpoint ev;       
+| |--auto[B_SIG_REJECTED]      100.00% (3/1)                  135   cp_boot : coverpoint ev;       
+| |--auto[B_RECOVERY_STRAP]    100.00% (2/1)                  135   cp_boot : coverpoint ev;       
+| |--auto[B_RECOVERY_WDT]      100.00% (7/1)                  135   cp_boot : coverpoint ev;       
+| |--auto[B_RECOVERY_FW_RUN]   100.00% (2/1)                  135   cp_boot : coverpoint ev;       
+

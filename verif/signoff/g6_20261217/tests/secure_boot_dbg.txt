@@ -1,0 +1,46 @@
+# secure_boot_dbg -- extract of regress_logs/secure_boot_dbg.log (200895 lines in full)
+xrun(64): 22.09-s003: (c) Copyright 1995-2022 Cadence Design Systems, Inc.
+
+## errors / failures
+
+## result
+[54246045 ns] [PASS]    R-STRAP: SIGNED image verified: valid + verified (VERIFY_STATUS=01110)
+[54293925 ns] [PASS]    R-STRAP: VERIFY ENTRY register = 00010044
+[54341805 ns] [PASS]    R-STRAP: STATUS0.crypto_verified follows the hardware verdict (STATUS0=00000007)
+[54402835 ns] [PASS]    R-STRAP: image header (outside the verified code range) does not execute, no boot_done
+[54484385 ns] [PASS]    R-STRAP: resume at ENTRY+4 refused although verified (exceptions=1228 boot_done=0)
+[54504905 ns] [PASS]    R-STRAP: core haltable after the refused mid-image entry
+[54546045 ns] [PASS]    R-STRAP: VERIFIED recovery image runs from ISRAM entry (mark=600db007)
+[54546045 ns] [PASS]    R-STRAP: recovery: HARDWARE set boot_done at the resume fetch at ENTRY (no software involved)
+[54546045 ns] [PASS]    R-STRAP: recovery flag stays set until power-on reset
+[54641805 ns] [PASS]    R-STRAP: after handoff: debugger ISRAM write refused (err=3)
+[54717045 ns] [PASS]    R-STRAP: after handoff: debugger VERIFY write refused (err=3)
+[54771765 ns] [PASS]    R-STRAP: after handoff: debugger CTRL write refused (err=3)
+[54792385 ns] [PASS]    R-STRAP: recovered firmware keeps running after the debug session
+[54799985 ns] [PASS]    R-WDT: no recovery right after POR without strap
+[60799565 ns] [PASS]    R-WDT: boot watchdog -> recovery + halt after faulty bootrom ran (allhalted=1 exceptions=200000)
+[60799565 ns] [PASS]    R-WDT: ISRAM image survived power-on reset (model)
+[60847445 ns] [PASS]    R-WDT: STATUS0 recovery_mode=1 recovery_wdt=1 (STATUS0=0000000c)
+[65005035 ns] [PASS]    R-WDT: signed image verified after watchdog recovery (VERIFY_STATUS=01110)
+[65080275 ns] [PASS]    R-WDT: swap-after-verify: ISRAM write refused by the lock, image unchanged (err=3)
+[65128155 ns] [PASS]    R-WDT: verdict stands after the refused write (VERIFY_STATUS=01110)
+[65148675 ns] [PASS]    R-WDT: ndmreset: halted again, recovery kept, lock + boot_done cleared, ISRAM kept
+[65217075 ns] [PASS]    R-WDT: ISRAM writable again for the retry
+[69415775 ns] [PASS]    R-WDT: re-verified image runs after reset, hardware boot_done
+[79391825 ns] [PASS]    R-NORMAL: good bootrom: secure boot, hardware boot_done, no recovery, hart running
+[79391825 ns] [PASS]    R-NORMAL: boot_done rose once, at the ENTRY fetch; no BootROM fetch after it (0)
+[79460225 ns] [PASS]    R-NORMAL: STATUS0 recovery bits clear, ISRAM locked on normal boot (STATUS0=00000003)
+[79487585 ns] [PASS]    R-NORMAL: BOOT_STATUS reads the hardware boot_done (00000001)
+[79533615 ns] [PASS]    R-NORMAL: resume into the BootROM after boot -> instruction access fault in the firmware's handler (mcause=1 traps=1 rom fetches=0)
+[79561015 ns] [PASS]    R-NORMAL: ndmreset clears boot_done and the ISRAM lock
+[83530395 ns] [PASS]    R-NORMAL: after ndmreset the bootrom verifies and hands over again (hardware boot_done)
+[83538105 ns] [PASS]    F-CTRL1: bootrom wrote CTRL1 (boot_done_set): ignored, boot_done=0
+[89537575 ns] [PASS]    F-CTRL1: hanging bootrom -> boot watchdog -> recovery, core halted (the L1 brick is gone)
+[89537575 ns] [PASS]    F-CTRL1: clean halt when the watchdog cuts the running bootrom (exceptions before halt=0)
+[95544745 ns] [PASS]    F-SKIPV: unverified jump to ENTRY refused (mcause=1), no boot_done, watchdog -> recovery
+[101551915 ns] [PASS]    F-JOFF: verified image entered at ENTRY+8 refused (single entry), no boot_done, watchdog -> recovery (verified=1)
+[105517975 ns] [PASS]    F-ISRW: ISRAM write after VERIFY start -> store access fault, image intact (mcause=7)
+[105517975 ns] [PASS]    F-ISRW: verification unaffected, firmware boots (hardware boot_done)
+[111525155 ns] [PASS]    F-TAMPER: tampered image rejected by the hardware, bootrom never hands over, watchdog -> recovery
+ [secure_boot_dbg_tb] TEST PASSED -- debug spec + DIFT + JTAG recovery + hardware Ed25519 secure boot + hardware boot handoff                              
+[FCOV] 6.15 this run: address map 51.3 % (fetch 100.0 %), interrupt sources 5.6 %, boot modes 100.0 %

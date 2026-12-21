@@ -7,7 +7,7 @@
    REG[26]    = Constant d
    REG[27]    = Constant 2d
    REG[28]    = constant root i
-   REG[29:31] = G (X,Y,Z)         
+   REG[29:31] = removed: never read or written (G is loaded into REG[4:7] by top_most)
 
 
  --- Active Execution Zone (0-23) ---
@@ -80,7 +80,7 @@
 
 module reg_file #(
     parameter WIDTH = 256,
-    parameter DEPTH = 32,
+    parameter DEPTH = 29,   // REG[0:28]; indices 29-31 are never addressed (see map above)
     parameter ADDR_W = $clog2(DEPTH)
 )(
     input logic clk,  

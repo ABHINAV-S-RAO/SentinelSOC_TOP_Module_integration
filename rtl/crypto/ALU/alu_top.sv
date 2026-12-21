@@ -12,7 +12,9 @@ module alu_top (
     output logic         cmp_flag,
     output logic         cmp_eq,
     output logic         mult_done,
-    output logic         x_sign
+    output logic         x_sign,
+    output logic         y_ge_p,
+    output logic         a_is_p
 );
     localparam logic [2:0] OP_LOAD_COMPRESSED = 3'b110;
 
@@ -32,7 +34,9 @@ module alu_top (
         .alu_result   (alu_result),
         .cmp_flag     (cmp_flag),
         .cmp_eq       (cmp_eq),
-        .sign_bit_out (alu_sign_out)     
+        .sign_bit_out (alu_sign_out),
+        .y_ge_p       (y_ge_p),
+        .a_is_p       (a_is_p)     
         
         
     );

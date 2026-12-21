@@ -330,6 +330,13 @@ module micro_sequencer (
                 endcase
             end
 
+            5'd24: begin // CHECK S < L (cmp_flag = S >= L; result written back unchanged)
+                case (step_counter)
+                    6'd0: begin a_sel=5'd23; b_sel=5'd11; rom_alu_op=OP_CMP; dest_sel=5'd23; rom_is_last_step=1'b1; end
+                    default: rom_is_last_step=1'b1;
+                endcase
+            end
+
             default: rom_is_last_step = 1'b1;
         endcase
     end

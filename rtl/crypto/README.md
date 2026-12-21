@@ -32,3 +32,30 @@ Do not use Vivado's "Create File" button, as it will bury your code in ignored f
 2. In Vivado, click **Add Sources -> Add Files**.
 3. **CRITICAL:** Uncheck the *"Copy sources into project"* box before clicking Finish.
 4. Before you commit your code to Git, run `write_project_tcl -force build_project.tcl` in the Vivado console so the build script knows about your new file!
+
+---
+
+## Standards compliance (pure Ed25519 verification)
+
+Implements verification per RFC 8032 section 5.1.7 (pure Ed25519, 64-byte signature, `h = SHA-512(R || A || M) mod L`). Checks enforced by `master_fsm`; any failure sets a sticky `reject_flag` and the verdict becomes invalid (the computation still runs to completion):
+
+| Check | Where |
+|---|---|
+| `S < L` | `ST_CHK_S_LT_L` (microcode seq 24) |
+| `y < p` for A and R (canonical encoding) | `y_ge_p` in `alu.sv`, latched after `ST_DECOMP_START` |
+| `x = 0` with sign bit 1 rejected | `a_is_p` in `alu.sv`, latched after `ST_S3_FIX_SIGN` |
+| Invalid square root rejected | `ST_S3_RECHECK` (x^2 == u/v again after the sqrt(-1) fudge) |
+
+Behaviour that is intentional or open:
+- **Message length must be a multiple of 4 bytes.** The SHA-512 padder and the CSR interface work in 32-bit words. Fixing this needs changes outside `rtl/crypto/` (wrapper); acknowledged and waived. The wrapper also rejects empty messages.
+- The check is the cofactorless equation `[S]B = R + [h]A` (allowed by RFC 8032). Small-order A or R are not rejected (RFC 8032 does not require it).
+- FIPS 186-5 section 7.7 (checked against the standard text): decoding failures of R or A and `S >= L` must reject (enforced above); the cofactored equation is the specified form, and checking `[S]B = R + [h]A` instead is explicitly permitted ("sufficient, but not required"). No small-order rejection is required.
+- One verification per reset (wrapper behaviour).
+
+## Verification
+
+`ref/ed25519_ref.py` is an independent pure-Python model (no RTL code shared). From the repo root:
+
+    python3 -I rtl/crypto/ref/ed25519_ref.py [--seed N]     # writes ref/vectors.mem, ref/vectors.txt
+
+`tb_ed25519_ref.sv` runs every vector from reset and compares `signature_valid` with the model (fails the run on any mismatch). Run with the crypto file list without `tb_top_most_firmware.sv`; add `+define+WHITEBOX` to also check that `reject_flag` fires for invalid inputs; `+VEC_START/+VEC_MAX/+VERBOSE` select vectors. Cycle counts are engine-clock cycles (one `clk_i` pulse per `CRYPTO_CLK_DIV`). Wycheproof vectors are not included.

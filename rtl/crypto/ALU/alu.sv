@@ -10,7 +10,9 @@ module alu (
     output logic [255:0] alu_result,
     output logic         cmp_flag,
     output logic         cmp_eq,
-    output logic         sign_bit_out
+    output logic         sign_bit_out,
+    output logic         y_ge_p,       // src_a[254:0] >= p (non-canonical y encoding)
+    output logic         a_is_p        // src_a == p
     
 );
 
@@ -45,6 +47,14 @@ module alu (
     assign isolated_cmp_flag = (src_a >= src_b);
     assign carry = sum_full[256];
     assign cmp_eq = (src_a == src_b);
+
+    // p = 2^255 - 19: y >= p  <=>  y[254:8] all ones and y[7:0] >= 0xED.
+    // Bit 255 (the sign bit of a compressed point) is ignored.
+    assign y_ge_p = (&src_a[254:8]) && (src_a[7:0] >= 8'hED);
+
+    // After OP_COND_NEGATE, the result is exactly p only for x = 0 with the
+    // sign bit set (p - 0); every other result is < p. RFC 8032 5.1.3 rejects it.
+    assign a_is_p = (src_a == PRIME_P);
 
     // --- POWER GATING: The Pseudo Mersenne Reducer ---
     // Only toggle the massive combinatorial tree if we are actually doing a Mod-P Multiply

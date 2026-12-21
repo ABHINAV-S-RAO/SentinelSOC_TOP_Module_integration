@@ -2,6 +2,7 @@ module master_fsm (
     input  logic         clk,
     input  logic         rst_n,
     input  logic         start_verify,
+    output logic         fsm_idle,        // 1 = FSM in ST_IDLE (host may write the reg file)
     
     // Status to Top-Level
     output logic         verify_done,
@@ -14,7 +15,10 @@ module master_fsm (
     
     // Datapath Data Interface
     input  logic [255:0] datapath_read_data, // Wired to RegFile A_out
-    input  logic         cmp_eq              // Wired to ALU cmp_eq
+    input  logic         cmp_eq,             // Wired to ALU cmp_eq
+    input  logic         cmp_ge,             // Wired to ALU cmp_flag (src_a >= src_b)
+    input  logic         y_ge_p,             // Wired to ALU y_ge_p (non-canonical y)
+    input  logic         a_is_p              // Wired to ALU a_is_p (x=0 with sign bit set)
 );
 
     // --- Ed25519 Hardware Exponents ---
@@ -24,6 +28,7 @@ module master_fsm (
     // --- State Encoding ---
     typedef enum logic [5:0] { 
         ST_IDLE,
+        ST_CHK_S_LT_L,   // RFC 8032: reject S >= L
         
         // --- Step 1 & 2: Hash & s*G ---
         ST_HASH_REDUCTION,
@@ -43,6 +48,7 @@ module master_fsm (
         ST_S3_SQRT_SETUP,    
         ST_S3_FUDGE_CHECK,   
         ST_S3_FUDGE_MULT,    
+        ST_S3_RECHECK,       // x^2 == u/v again after the sqrt(-1) fudge (RFC 8032 5.1.3)
         ST_S3_FIX_SIGN,      
         ST_S3_PACK,    
         ST_S3_SAVE_A,
@@ -70,6 +76,7 @@ module master_fsm (
     } state_t;
 
     state_t state, next_state, return_state;
+    assign fsm_idle = (state == ST_IDLE);
 
     // --- Internal Shadow Registers ---
     logic [255:0] scalar_reg;
@@ -83,6 +90,7 @@ module master_fsm (
     logic         cmp_eq_latch;    
     logic         x_eq_flag;
     logic         y_eq_flag;
+    logic         reject_flag;     // sticky: an RFC 8032 input check failed
     
     assign current_msb = scalar_reg[255]; 
 
@@ -110,6 +118,7 @@ module master_fsm (
             cmp_eq_latch     <= 1'b0;
             x_eq_flag        <= 1'b0;
             y_eq_flag        <= 1'b0;
+            reject_flag      <= 1'b0;
         end else begin
             state <= next_state;
 
@@ -120,15 +129,30 @@ module master_fsm (
             if (state == ST_S5_VERIFY_X && seq_done) x_eq_flag <= cmp_eq;
             if (state == ST_S5_VERIFY_Y && seq_done) y_eq_flag <= cmp_eq;
 
+            // RFC 8032 5.1.7: S must be < L (cmp_ge = S >= L, seq 24)
+            if (state == ST_CHK_S_LT_L && seq_done && cmp_ge) reject_flag <= 1'b1;
+
+            // RFC 8032 5.1.3: y of A and of R must be < p (src_a = compressed point)
+            if (state == ST_DECOMP_START && seq_done && y_ge_p) reject_flag <= 1'b1;
+
+            // RFC 8032 5.1.3: x = 0 with sign bit 1 is invalid. After the sign fix
+            // (src_a = x) that case is exactly x = p.
+            if (state == ST_S3_FIX_SIGN && seq_done && a_is_p) reject_flag <= 1'b1;
+
+            // RFC 8032 5.1.3: after the fudge, x^2 must equal u/v or the point is invalid
+            if (state == ST_S3_RECHECK && seq_done && !cmp_eq) reject_flag <= 1'b1;
+
             // --- FSM Hardware Trigger Pulse ---
             if ((next_state != state) && (
+                next_state == ST_CHK_S_LT_L     ||
                 next_state == ST_HASH_REDUCTION || next_state == ST_LOAD_S         ||
                 next_state == ST_INIT_P1        || next_state == ST_S2_DOUBLE      ||
                 next_state == ST_S2_ADD         || next_state == ST_S2_SAVE_P1     ||
                 next_state == ST_DECOMP_START   || next_state == ST_S3_UV          || 
                 next_state == ST_S3_INV_SETUP   || next_state == ST_S3_XSQ         || 
                 next_state == ST_S3_SQRT_SETUP  || next_state == ST_S3_FUDGE_CHECK ||
-                next_state == ST_S3_FUDGE_MULT  || next_state == ST_S3_FIX_SIGN    ||
+                next_state == ST_S3_FUDGE_MULT  || next_state == ST_S3_RECHECK     ||
+                next_state == ST_S3_FIX_SIGN    ||
                 next_state == ST_S3_PACK        || next_state == ST_S3_SAVE_A      ||
                 next_state == ST_S3_SAVE_R      || next_state == ST_EXP_SQUARE     ||
                 next_state == ST_EXP_MULT       || next_state == ST_S4_LOAD_H      || 
@@ -182,8 +206,10 @@ module master_fsm (
 
         case (state)
             ST_IDLE: begin
-                if (start_verify) next_state = ST_HASH_REDUCTION;
+                if (start_verify) next_state = ST_CHK_S_LT_L;
             end
+
+            ST_CHK_S_LT_L: begin seq_id = 5'd24; if (seq_done) next_state = ST_HASH_REDUCTION; end
             
             // ==========================================
             // PHASE 1 & 2: Hash & P1 = s * G
@@ -222,12 +248,12 @@ module master_fsm (
                 seq_id = 5'd14; 
                 if (seq_done) begin
                     if (cmp_eq) next_state = ST_S3_FIX_SIGN;
-                    if (cmp_eq) next_state = ST_S3_FIX_SIGN;
                     else              next_state = ST_S3_FUDGE_MULT;
                 end
             end
             
-            ST_S3_FUDGE_MULT: begin seq_id = 5'd15; if (seq_done) next_state = ST_S3_FIX_SIGN; end
+            ST_S3_FUDGE_MULT: begin seq_id = 5'd15; if (seq_done) next_state = ST_S3_RECHECK; end
+            ST_S3_RECHECK:    begin seq_id = 5'd14; if (seq_done) next_state = ST_S3_FIX_SIGN; end
             ST_S3_FIX_SIGN:   begin seq_id = 5'd16; if (seq_done) next_state = ST_S3_PACK; end
             ST_S3_PACK: begin
                 seq_id = 5'd17;    
@@ -282,7 +308,7 @@ module master_fsm (
 
             ST_DONE: begin
                 verify_done = 1'b1;
-                signature_valid = x_eq_flag & y_eq_flag; // Verdict!
+                signature_valid = x_eq_flag & y_eq_flag & ~reject_flag; // Verdict!
             end
             
             default: next_state = ST_IDLE;

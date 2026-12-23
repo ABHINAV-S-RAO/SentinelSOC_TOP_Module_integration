@@ -28,24 +28,30 @@ module top_ed25519 (
     
     // Floating x_sign wire (used internally between alu_top and the conditional logic)
     logic         x_sign; 
+    logic         y_ge_p, a_is_p;
     logic final_we;
     logic [4:0] final_dest_sel;
+    logic       fsm_idle;      // from master_fsm (replaces hierarchical u_fsm.state)
 
     // Allow host to write only when FSM is IDLE
-    assign final_we = (u_fsm.state == 6'd0) ? ext_we : reg_we; 
-    assign final_dest_sel = (u_fsm.state == 6'd0) ? ext_dest_sel : dest_sel;
+    assign final_we = fsm_idle ? ext_we : reg_we;
+    assign final_dest_sel = fsm_idle ? ext_dest_sel : dest_sel;
     // --- The Master Orchestrator ---
     master_fsm u_fsm (
         .clk                (clk),
         .rst_n              (rst_n),
         .start_verify       (start_verify),
+        .fsm_idle           (fsm_idle),
         .verify_done        (verify_done),
         .signature_valid    (signature_valid),
         .start_seq          (start_seq),
         .seq_id             (seq_id),
         .seq_done           (seq_done),
         .datapath_read_data (src_a),   // Tapped directly off RegFile Port A
-        .cmp_eq             (cmp_eq)
+        .cmp_eq             (cmp_eq),
+        .cmp_ge             (cmp_flag),
+        .y_ge_p             (y_ge_p),
+        .a_is_p             (a_is_p)
     );
 
     // --- The Micro-Code Sequencer ---
@@ -104,7 +110,9 @@ module top_ed25519 (
         .cmp_eq     (cmp_eq),
         .mult_done  (mult_done),
         .mult_kick  (mult_kick),
-        .x_sign     (x_sign)     
+        .x_sign     (x_sign),
+        .y_ge_p     (y_ge_p),
+        .a_is_p     (a_is_p)     
     );
 
 endmodule

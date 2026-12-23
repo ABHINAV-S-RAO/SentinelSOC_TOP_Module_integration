@@ -2,6 +2,7 @@ module alu (
     input  logic [255:0] src_a,
     input  logic [255:0] src_b,
     input  logic [511:0] mult_product, 
+    input  logic [255:0] mod_mult_result, // registered output of the pseudo-Mersenne reducer (alu_top)
     input  logic [2:0]   alu_op,
     input  logic         sel_hi,
     input  logic         mod_p_en,     // modulo p enable
@@ -10,7 +11,9 @@ module alu (
     output logic [255:0] alu_result,
     output logic         cmp_flag,
     output logic         cmp_eq,
-    output logic         sign_bit_out
+    output logic         sign_bit_out,
+    output logic         y_ge_p,       // src_a[254:0] >= p (non-canonical y encoding)
+    output logic         a_is_p        // src_a == p
     
 );
 
@@ -27,9 +30,6 @@ module alu (
     logic [256:0] sum_full;
     logic [256:0] sub_full;
     logic         isolated_cmp_flag;
-    logic [255:0] mod_mult_result; 
-    logic [511:0] pm_input; // Power gating wire
-    logic         carry;    // Extracted carry bit for comparator optimization
 
     typedef enum logic [2:0] { 
         OP_ADD     = 3'b000, 
@@ -42,20 +42,29 @@ module alu (
         OP_COND_NEGATE     = 3'b111 
     } alu_op_t;
     
+    // (timing) Reduced add/sub are computed in parallel with the plain add/sub and
+    // selected at the end, instead of add -> compare p -> subtract p in series.
+    //   add_red = a + b + (2^256 - p):  >= 2^256 exactly when a + b >= p, and its low
+    //             256 bits are (a + b - p) mod 2^256.
+    //   sub_red = a - b - (2^256 - p) mod 2^256: used when a - b borrows.
+    logic [257:0] add_red;
+    logic [255:0] sub_red;
+    assign add_red = {2'b0, src_a} + {2'b0, src_b} + {2'b0, TWO_256_MINUS_P};
+    assign sub_red = src_a - src_b - TWO_256_MINUS_P;
+
     assign isolated_cmp_flag = (src_a >= src_b);
-    assign carry = sum_full[256];
     assign cmp_eq = (src_a == src_b);
 
-    // --- POWER GATING: The Pseudo Mersenne Reducer ---
-    // Only toggle the massive combinatorial tree if we are actually doing a Mod-P Multiply
-    assign pm_input = (mod_p_en && (alu_op == OP_MULT)) ? mult_product : '0;
+    // p = 2^255 - 19: y >= p  <=>  y[254:8] all ones and y[7:0] >= 0xED.
+    // Bit 255 (the sign bit of a compressed point) is ignored.
+    assign y_ge_p = (&src_a[254:8]) && (src_a[7:0] >= 8'hED);
 
-    pseudo_mersenne u_pm_reducer (
-        .data_in  (pm_input),
-        .data_out (mod_mult_result)
-    );   
+    // After OP_COND_NEGATE, the result is exactly p only for x = 0 with the
+    // sign bit set (p - 0); every other result is < p. RFC 8032 5.1.3 rejects it.
+    assign a_is_p = (src_a == PRIME_P);
 
-    
+    // The pseudo-Mersenne reducer and its pipeline register live in alu_top.
+
     always_comb begin
         alu_result = 256'd0;
         sum_full   = 257'd0;
@@ -69,8 +78,7 @@ module alu (
             OP_ADD: begin 
                 sum_full = {1'b0, src_a} + {1'b0, src_b};
                 if (mod_p_en) begin                 
-                    alu_result = (carry || sum_full[255:0] >= PRIME_P) ? 
-                                 (sum_full[255:0] - PRIME_P) : sum_full[255:0];
+                    alu_result = (add_red[257] || add_red[256]) ? add_red[255:0] : sum_full[255:0];
                 end else begin                    
                     alu_result = sum_full[255:0];
                 end
@@ -108,7 +116,7 @@ module alu (
                 sub_full = {1'b0, src_a} - {1'b0, src_b};
                 if (mod_p_en) begin
                     // Field Subtraction (Safe Two's Complement Underflow Fix)
-                    alu_result = sub_full[256] ? (sub_full[255:0] - TWO_256_MINUS_P) : sub_full[255:0];
+                    alu_result = sub_full[256] ? sub_red : sub_full[255:0];
                 end else begin
                     // Standard Wrap-around Subtraction (For Barrett)
                     alu_result = sub_full[255:0]; 

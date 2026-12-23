@@ -29,6 +29,11 @@
    REG[22]    = Empty for now
    REG[23]    = s
 
+   NOTE (area): REG[6] (Z of the base point) and REG[22] (Z of saved R) always hold 1:
+   they are only loaded with G_Z = 1 or copied from REG[2] right after a point
+   decompression (REG[2] = CONST_ONE), or from each other. They are therefore not stored:
+   reads of 6 and 22 return 1 and writes to them are dropped (see module body).
+
    Final thing ends with h in REG[16], REG[8:15] can be overwritten
 
 
@@ -99,16 +104,28 @@ module reg_file #(
     output logic [WIDTH-1:0] B_out  
     );
     
+    // REG[6] and REG[22] always hold the constant 1 (see the note above): no storage.
+    localparam logic [ADDR_W-1:0] Z_ONE_A = 6;
+    localparam logic [ADDR_W-1:0] Z_ONE_B = 22;
+
     //storage 
     logic [WIDTH-1:0] mem[0:DEPTH-1];
       
     always_ff @(posedge clk) begin
-        if (wr_enable)
+        if (wr_enable && wr_addr != Z_ONE_A && wr_addr != Z_ONE_B)
             mem[wr_addr] <= data_in;
     end    
-      
-    assign A_out = mem[A_select];    
-    assign B_out = mem[B_select];
+
+    assign A_out = (A_select == Z_ONE_A || A_select == Z_ONE_B) ? WIDTH'(1) : mem[A_select];
+    assign B_out = (B_select == Z_ONE_A || B_select == Z_ONE_B) ? WIDTH'(1) : mem[B_select];
+
+`ifndef SYNTHESIS
+    // Simulation only: the constant-1 assumption must hold for every write.
+    always @(posedge clk) begin
+        if (wr_enable && (wr_addr == Z_ONE_A || wr_addr == Z_ONE_B) && data_in !== WIDTH'(1))
+            $error("reg_file: REG[%0d] written with a value other than 1", wr_addr);
+    end
+`endif
     
        
 endmodule

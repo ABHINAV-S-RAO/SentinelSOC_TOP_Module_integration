@@ -23,7 +23,7 @@
 // =============================================================================
 module tb_ed25519_ref;
 
-    localparam int NCAT        = 17;
+    localparam int NCAT        = 20;
     localparam int MAX_MSG_W   = 4096;
     localparam int TIMEOUT_CYC = 5_000_000;
 
@@ -81,6 +81,51 @@ module tb_ed25519_ref;
         end
     end
 
+`ifdef WHITEBOX
+    // ---- white-box probes (engine clock) -------------------------------------
+    // mult_kicks : number of 256x256 multiplies started (cost model for multiplier changes)
+    // bad_z_wr   : writes to reg 6 or 22 whose value is not exactly 1 (Z of an affine point)
+    longint unsigned mult_kicks = 0, bad_z_wr = 0, z_wr = 0, mult_kicks_prev = 0, mk_first = 0, mk_max = 0;
+    always @(posedge dut.u_ed.clk) begin
+        if (dut.u_ed.mult_kick) mult_kicks <= mult_kicks + 1;
+        if (dut.u_ed.final_we && (dut.u_ed.final_dest_sel == 5'd6 || dut.u_ed.final_dest_sel == 5'd22)) begin
+            z_wr <= z_wr + 1;
+            if (dut.u_ed.reg_write_data !== 256'd1) bad_z_wr <= bad_z_wr + 1;
+        end
+    end
+`endif
+
+`ifdef TRACE
+    // ---- write trace (equivalence check against the pre-optimisation engine) --
+    // One line per verification: number of register-file writes (regs 6/22 excluded,
+    // they are constant 1 in the optimised design) and a 64-bit hash of (dest, data)
+    // in write order. Timing is not part of the hash, only the sequence of values.
+    longint unsigned tr_n = 0, tr_idx = 0, tr_n_nx;
+    logic [63:0]     tr_h = 64'hCBF29CE484222325, tr_h_nx;
+    logic            tr_done_q = 0;
+    always @(posedge dut.u_ed.clk) begin
+        tr_n_nx = tr_n;
+        tr_h_nx = tr_h;
+        if (dut.u_ed.final_we && dut.u_ed.final_dest_sel != 5'd6 && dut.u_ed.final_dest_sel != 5'd22) begin
+            tr_n_nx = tr_n + 1;
+            tr_h_nx = (tr_h ^ dut.u_ed.reg_write_data[255:192] ^ dut.u_ed.reg_write_data[191:128]
+                            ^ dut.u_ed.reg_write_data[127:64]  ^ dut.u_ed.reg_write_data[63:0]
+                            ^ {59'd0, dut.u_ed.final_dest_sel}) * 64'h100000001B3 + 64'd1;
+        end
+        tr_done_q <= dut.u_ed.verify_done;
+        if (dut.u_ed.verify_done && !tr_done_q) begin
+            $display("TRACE %0d writes=%0d hash=%016h valid=%0d reject=%0d", tr_idx, tr_n_nx, tr_h_nx,
+                     dut.u_ed.signature_valid, dut.u_ed.u_fsm.reject_flag);
+            tr_idx <= tr_idx + 1;
+            tr_n   <= 0;
+            tr_h   <= 64'hCBF29CE484222325;
+        end else begin
+            tr_n <= tr_n_nx;
+            tr_h <= tr_h_nx;
+        end
+    end
+`endif
+
     // ---- CSR primitives (same timing as tb_top_most_firmware) ---------------
     task automatic csr_write(input logic [11:0] addr, input logic [31:0] data,
                              input logic with_start = 1'b0);
@@ -130,7 +175,9 @@ module tb_ed25519_ref;
             10: return "NONCANON_A";    11: return "NONCANON_R";
             12: return "XZERO_SIGN_A";  13: return "XZERO_SIGN_R";
             14: return "INVALID_PT_A";  15: return "INVALID_PT_R";
-            16: return "SMALL_ORDER_A"; default: return "?";
+            16: return "SMALL_ORDER_A";
+            17: return "WYCHEPROOF_VALID";   18: return "WYCHEPROOF_INVALID";
+            19: return "WYCHEPROOF_ACCEPT";  default: return "?";
         endcase
     endfunction
 
@@ -141,6 +188,7 @@ module tb_ed25519_ref;
     int cat_n [0:NCAT-1], cat_fail [0:NCAT-1];
     int n_vec = 0, n_pos = 0, n_neg = 0, n_fail = 0, n_timeout = 0, n_boot_err = 0;
     longint unsigned ed_min = 64'hFFFF_FFFF_FFFF_FFFF, ed_max = 0, ed_sum = 0;
+    longint unsigned tot_max = 0;   // max clk_i cycles for the whole CSR sequence (start -> verify_done)
     longint unsigned ed_first = 0;
 
     initial begin
@@ -226,6 +274,7 @@ module tb_ed25519_ref;
                     if (n_vec == 1) ed_first = cyc_ed;
                     if (cyc_ed < ed_min) ed_min = cyc_ed;
                     if (cyc_ed > ed_max) ed_max = cyc_ed;
+                    if (cyc_total > tot_max) tot_max = cyc_total;
                     ed_sum += cyc_ed;
                 end
             end
@@ -240,6 +289,12 @@ module tb_ed25519_ref;
         $display("---------------------------------------------------------------");
         $display("vectors run: %0d (expect-accept %0d, expect-reject %0d)", n_vec, n_pos, n_neg);
         $display("failures: %0d (timeouts %0d, boot_active %0d)", n_fail, n_timeout, n_boot_err);
+`ifdef WHITEBOX
+        if (n_vec != 0)
+            $display("whitebox: multiplies per verification avg=%0d (total %0d over %0d vectors); reg6/22 writes=%0d, not-equal-to-1=%0d",
+                     mult_kicks / n_vec, mult_kicks, n_vec, z_wr, bad_z_wr);
+`endif
+        $display("cyc_total max (clk_i cycles, CSR start -> verify_done; boot watchdog = 2,000,000 clk_i): %0d", tot_max);
         if (n_vec != 0 && n_vec != n_timeout)
             $display("cyc_ed (engine-clock cycles, ed_start->verify_done): first=%0d min=%0d max=%0d avg=%0d",
                      ed_first, ed_min, ed_max, ed_sum / (n_vec - n_timeout));

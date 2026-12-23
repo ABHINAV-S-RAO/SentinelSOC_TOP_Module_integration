@@ -28,7 +28,9 @@ I = pow(2, (P - 1) // 4, P)  # sqrt(-1)
 CATS = ["RFC8032", "EMPTY_ENGINE", "VALID_BOUNDARY", "VALID_RANDOM",
         "FLIP_R", "FLIP_S", "FLIP_MSG", "FLIP_A", "WRONG_KEY", "S_GE_L",
         "NONCANON_A", "NONCANON_R", "XZERO_SIGN_A", "XZERO_SIGN_R",
-        "INVALID_PT_A", "INVALID_PT_R", "SMALL_ORDER_A"]
+        "INVALID_PT_A", "INVALID_PT_R", "SMALL_ORDER_A",
+        # used only by wycheproof_to_vectors.py (appended, so existing indices are unchanged)
+        "WYCHEPROOF_VALID", "WYCHEPROOF_INVALID", "WYCHEPROOF_ACCEPTABLE"]
 
 
 def inv(x):

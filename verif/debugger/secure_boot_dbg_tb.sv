@@ -104,10 +104,10 @@ module secure_boot_dbg_tb;
 
   logic boot_mode = 1'b0;   // recovery strap
 
-  // Boot watchdog: must cover one hardware verification (~0.42M cycles, the
+  // Boot watchdog: must cover one hardware verification (~0.68M cycles, the
   // real boot flow runs before every scenario), kept short so R-WDT / Part F
   // run quickly. The SoC default (2M) is checked by full_soc_tb +BIGIMAGE.
-  localparam int unsigned WDT_CYCLES = 600_000;
+  localparam int unsigned WDT_CYCLES = 1_000_000;  // scaled boot watchdog; a verification now takes ~680k cycles
 
   // ---------------------------------------------------------------------------
   // DUT + memory models

@@ -8,51 +8,108 @@ verif/sim/
 .simvision/
 
 # Cadence Xcelium specific
-xcelium.d/
-xcelium_*.d/
+xcelium*.d/
 logs/
-regress_logs/
+regress_logs*/
 *.history
-xrun.key
+*.key
+*.ucm
+*.ucd
+
+# Coverage Outputs
+cov_work/
+cov_html/
+cov_html_uart/
+uart_cov.txt
 
 # Synthesis & Build
-syn/work/
-syn/*.rpt
-syn/*.ddc
-.bender/
+synth/work/
+synth/*.rpt
+synth/*.ddc
+build/
 
 # Firmware / Software Binaries
-sw/**/*.elf
-sw/**/*.bin
-sw/**/*.hex
-sw/**/*.o
-sw/**/*.map
+software/**/*.elf
+software/**/*.bin
+software/**/*.hex
+software/**/*.o
+software/**/*.map
 
-# Editor / Temp files
-.vscode/
-*.swp
-
-# Local simulation build output
-build/
+# Bender
+.bender/
 
 # Simulator scratch (Xcelium / SimVision / Questa)
 work/
-cov_work/
 INCA_libs/
 *.dsn
 *.trn
 *.err
 *.diag
 
+# Editor / Temp files
+.vscode/
+*.swp
+
 # Archives
 *.tar.gz
 
-# Generated coverage reports
-cov_html/
-cov_html_uart/
+# Physical design (Genus / Innovus) outputs
+pd/**/out/
+pd/**/db/
+pd/**/rpt/
+pd/**/fv/
+pd/**/timingReports/
+pd/**/*.log*
+pd/**/*.cmd*
+pd/**/*.nohup
+pd/**/*.rpt
+pd/**/*.antenna.lef
+pd/**/ccopt.spec
+pd/**/streamOut.map
+pd/**/.rs_*.tstamp
+pd/step*_*.txt
+*.gds
+*.sdf
 
-# Coverage summary
-uart_cov.txt
+# GLS generated cell models (regenerate with pd/gls/gen_models.py)
+pd/gls/nangate_models*.v
 
-# Cadence IMC license/key file
-imc.key
+# g7_pd (Sky130 rehearsal) generated outputs
+g7_pd/**/out/
+g7_pd/**/rpt*/
+g7_pd/**/fv/
+g7_pd/**/*_db/
+g7_pd/**/*.log*
+g7_pd/**/*.cmd*
+g7_pd/**/*.nohup
+g7_pd/**/*.lec.do
+g7_pd/**/noneq.*
+g7_pd/**/LEC.tmp.*
+g7_pd/**/.rs_*.tstamp
+g7_pd/results/
+g7_pd/logs/
+
+g7_pd/**/corners/
+
+# Regression / tool leftovers in the repo root
+regress_baseline.out
+regress*.out
+modus.cmd*
+hal.design_facts
+hal.*.tmp
+
+# Crypto-only synthesis runs (g7_pd/syn_crypto): scripts stay tracked, output is ignored
+g7_pd/syn_crypto/*/
+g7_pd/syn_crypto/progress*.txt
+g7_pd/syn_crypto/run*.out
+
+# Sky130 P&R reference copies and PDK listings (vendor files, not project sources)
+g7_pd/pnr/ref/
+g7_pd/pnr/inventory*.txt
+
+# HAL lint output
+rtl/crypto/lint.txt
+
+# Python
+__pycache__/
+*.pyc
